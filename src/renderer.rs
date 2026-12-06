@@ -42,6 +42,10 @@ struct ShaderParams {
     nits_to_output_scale: f32,
     tone_map_mode: u32,
     is_yuv: u32,
+    image_width: f32,
+    image_height: f32,
+    view_width: f32,
+    view_height: f32,
 }
 
 fn shader_params_as_bytes(params: &ShaderParams) -> &[u8] {
@@ -62,6 +66,9 @@ pub struct RenderPipelineState {
     pub exposure: f32,
     pub tone_map_mode: ToneMapMode,
     is_yuv: u32,
+    image_size: [u32; 2],
+    /// Size of the render target in pixels.
+    pub viewport: [u32; 2],
 }
 
 impl RenderPipelineState {
@@ -73,6 +80,8 @@ impl RenderPipelineState {
         g_view: &wgpu::TextureView,
         b_view: &wgpu::TextureView,
         is_yuv: bool,
+        image_size: [u32; 2],
+        viewport: [u32; 2],
     ) -> Self {
         let bind_group_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("rgb-texture-bind-group-layout"),
@@ -83,7 +92,7 @@ impl RenderPipelineState {
                     ty: wgpu::BindingType::Texture {
                         multisampled: false,
                         view_dimension: wgpu::TextureViewDimension::D2,
-                        sample_type: wgpu::TextureSampleType::Float { filterable: false },
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
                     },
                     count: None,
                 },
@@ -93,7 +102,7 @@ impl RenderPipelineState {
                     ty: wgpu::BindingType::Texture {
                         multisampled: false,
                         view_dimension: wgpu::TextureViewDimension::D2,
-                        sample_type: wgpu::TextureSampleType::Float { filterable: false },
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
                     },
                     count: None,
                 },
@@ -103,14 +112,14 @@ impl RenderPipelineState {
                     ty: wgpu::BindingType::Texture {
                         multisampled: false,
                         view_dimension: wgpu::TextureViewDimension::D2,
-                        sample_type: wgpu::TextureSampleType::Float { filterable: false },
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
                     },
                     count: None,
                 },
                 wgpu::BindGroupLayoutEntry {
                     binding: 3,
                     visibility: wgpu::ShaderStages::FRAGMENT,
-                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::NonFiltering),
+                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
                     count: None,
                 },
                 wgpu::BindGroupLayoutEntry {
@@ -125,10 +134,11 @@ impl RenderPipelineState {
                 },
             ],
         });
+        // Trilinear: bilinear within a mip level, blended between the two nearest levels.
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
-            mag_filter: wgpu::FilterMode::Nearest,
-            min_filter: wgpu::FilterMode::Nearest,
-            mipmap_filter: wgpu::MipmapFilterMode::Nearest,
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            mipmap_filter: wgpu::MipmapFilterMode::Linear,
             ..Default::default()
         });
         let params_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -213,7 +223,26 @@ impl RenderPipelineState {
             hdr: DisplayHDR::default(),
             exposure: 1.,
             is_yuv: is_yuv as u32,
+            image_size,
+            viewport,
         }
+    }
+
+    /// Where the image sits in the viewport: scaled to fit, aspect ratio kept, centered.
+    /// Returns (top-left corner, size) in pixels. Must match `fit_uv` in the shader.
+    fn image_rect(&self) -> ([f32; 2], [f32; 2]) {
+        let [iw, ih] = self.image_size.map(|v| v as f32);
+        let [vw, vh] = self.viewport.map(|v| v as f32);
+        let scale = (vw / iw).min(vh / ih);
+        let size = [iw * scale, ih * scale];
+        ([(vw - size[0]) / 2.0, (vh - size[1]) / 2.0], size)
+    }
+
+    /// Converts a viewport position (pixels) to image UV, or None outside the image.
+    pub fn window_to_image_uv(&self, x: f32, y: f32) -> Option<[f32; 2]> {
+        let (origin, size) = self.image_rect();
+        let uv = [(x - origin[0]) / size[0], (y - origin[1]) / size[1]];
+        uv.iter().all(|v| (0.0..=1.0).contains(v)).then_some(uv)
     }
 
     pub fn update_shader_params(&self, queue: &wgpu::Queue) {
@@ -224,6 +253,10 @@ impl RenderPipelineState {
             sdr_white_nits: self.hdr.sdr_white_nits,
             nits_to_output_scale: self.hdr.nits_to_output_scale,
             is_yuv: self.is_yuv,
+            image_width: self.image_size[0] as f32,
+            image_height: self.image_size[1] as f32,
+            view_width: self.viewport[0] as f32,
+            view_height: self.viewport[1] as f32,
         };
         queue.write_buffer(&self.params_buffer, 0, shader_params_as_bytes(&params));
     }

@@ -3,9 +3,8 @@ use std::sync::Arc;
 #[cfg(not(target_os = "macos"))]
 use std::thread;
 
-use wgpu::util::DeviceExt;
 use wgpu::{Device, Queue, TextureView};
-use wgpu::{Extent3d, TextureDescriptor, TextureFormat, TextureUsages, wgt::TextureViewDescriptor};
+use wgpu::{Extent3d, TextureFormat, TextureUsages, wgt::TextureViewDescriptor};
 use winit::{
     application::ApplicationHandler,
     dpi::PhysicalPosition,
@@ -16,6 +15,7 @@ use winit::{
 };
 
 use crate::platform;
+use crate::texture::create_channel_view;
 use crate::{
     blit::BlitPipeline,
     picker::{GpuPicker, OutputPicker},
@@ -25,11 +25,6 @@ use crate::{
 };
 #[cfg(target_os = "macos")]
 use dispatch2::{DispatchQoS, DispatchQueue, GlobalQueueIdentifier};
-
-fn f32_slice_as_bytes(data: &[f32]) -> &[u8] {
-    // Reinterpret f32 channel values as raw bytes for GPU upload.
-    unsafe { core::slice::from_raw_parts(data.as_ptr().cast::<u8>(), std::mem::size_of_val(data)) }
-}
 
 fn pick_hdr_surface_format(cap: &wgpu::SurfaceCapabilities) -> TextureFormat {
     let preferred = [TextureFormat::Rgba16Float, TextureFormat::Rgba32Float];
@@ -102,8 +97,13 @@ impl State {
             .request_adapter(&wgpu::RequestAdapterOptions::default())
             .await
             .unwrap();
+        // Filtering R32Float textures is an optional feature; without it, images upload as R16Float.
+        let required_features = adapter.features() & wgpu::Features::FLOAT32_FILTERABLE;
         let (device, queue) = adapter
-            .request_device(&wgpu::DeviceDescriptor::default())
+            .request_device(&wgpu::DeviceDescriptor {
+                required_features,
+                ..Default::default()
+            })
             .await
             .unwrap();
 
@@ -117,7 +117,8 @@ impl State {
             surface_format, cap.present_modes, cap.alpha_modes
         );
 
-        let (r_view, g_view, b_view) = open_image(&device, &queue, Path::new(image_path)).unwrap();
+        let (r_view, g_view, b_view, image_size) =
+            open_image(&device, &queue, Path::new(image_path)).unwrap();
 
         let mut renderer = RenderPipelineState::new(
             &device,
@@ -127,6 +128,8 @@ impl State {
             &g_view,
             &b_view,
             image_path.ends_with(".yuv"),
+            image_size,
+            [size.width.max(1), size.height.max(1)],
         );
         let hdr = platform::get_hdr_params(&window).unwrap();
         renderer.hdr = hdr;
@@ -182,7 +185,7 @@ impl State {
 
         state.configure_surface();
         println!("controls: left-click = pick RGB at cursor");
-        println!("controls: [ = exposure * 0.9, ] = exposure * 1.1");
+        println!("controls: [ = exposure / 1.1, ] = exposure * 1.1");
         println!(
             "controls: - = peak luminance / 1.1, = = peak luminance * 1.1, 0 = OS peak luminance"
         );
@@ -235,6 +238,8 @@ impl State {
             .update_source(&self.device, &self.display_texture_view);
         self.text_overlay
             .resize(&self.queue, self.size.width.max(1), self.size.height.max(1));
+        self.renderer.viewport = [self.size.width.max(1), self.size.height.max(1)];
+        self.renderer.update_shader_params(&self.queue);
     }
 
     fn update_cursor_pos(&mut self, position: PhysicalPosition<f64>) {
@@ -252,10 +257,7 @@ impl State {
         let clamped_x = cursor_pos.x.clamp(0.0, max_x);
         let clamped_y = cursor_pos.y.clamp(0.0, max_y);
 
-        let uv = [
-            (clamped_x / self.size.width as f64) as f32,
-            (clamped_y / self.size.height as f64) as f32,
-        ];
+        let uv = self.renderer.window_to_image_uv(clamped_x as f32 + 0.5, clamped_y as f32 + 0.5)?;
         let xy = [clamped_x.floor() as u32, clamped_y.floor() as u32];
         Some((uv, xy))
     }
@@ -278,8 +280,9 @@ impl State {
             "OS"
         };
         let mut text = format!(
-            "EXP {:.2} TM {} PEAK {:.2} {}",
+            "EXP {:.2} ({:+.2} EV) TM {} PEAK {:.2} {}",
             self.renderer.exposure,
+            self.renderer.exposure.log2(),
             self.tone_map_label(),
             self.renderer.hdr.peak_luma_nits,
             peak_mode,
@@ -554,7 +557,7 @@ impl ApplicationHandler for App {
             }
             WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Pressed => {
                 match event.physical_key {
-                    PhysicalKey::Code(KeyCode::BracketLeft) => state.adjust_exposure(0.9),
+                    PhysicalKey::Code(KeyCode::BracketLeft) => state.adjust_exposure(1.0 / 1.1),
                     PhysicalKey::Code(KeyCode::BracketRight) => state.adjust_exposure(1.1),
                     PhysicalKey::Code(KeyCode::Minus) => state.adjust_peak_luminance(1.0 / 1.1),
                     PhysicalKey::Code(KeyCode::Equal) => state.adjust_peak_luminance(1.1),
@@ -578,7 +581,7 @@ fn open_yuv(
     path: &Path,
     w: u16,
     h: u16,
-) -> anyhow::Result<(TextureView, TextureView, TextureView)> {
+) -> anyhow::Result<ImageViews> {
     let w = w as u32;
     let h = h as u32;
     let data = std::fs::read(path)?;
@@ -602,115 +605,26 @@ fn open_yuv(
     let u = u16_as_f32(data.split_off(..u_len as usize).unwrap());
     let v = u16_as_f32(data.split_off(..v_len as usize).unwrap());
 
-    let y_tx = device.create_texture_with_data(
-        queue,
-        &TextureDescriptor {
-            label: Some("y"),
-            size: Extent3d {
-                width: w,
-                height: h,
-                depth_or_array_layers: 1,
-            },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format: TextureFormat::R32Float,
-            usage: TextureUsages::TEXTURE_BINDING,
-            view_formats: &[TextureFormat::R32Float],
-        },
-        Default::default(),
-        f32_slice_as_bytes(&y),
+    let views = (
+        create_channel_view(device, queue, "y", w, h, &y),
+        create_channel_view(device, queue, "u", w / 2, h / 2, &u),
+        create_channel_view(device, queue, "v", w / 2, h / 2, &v),
+        [w, h],
     );
-
-    let u_tx = device.create_texture_with_data(
-        queue,
-        &TextureDescriptor {
-            label: Some("y"),
-            size: Extent3d {
-                width: w / 2,
-                height: h / 2,
-                depth_or_array_layers: 1,
-            },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format: TextureFormat::R32Float,
-            usage: TextureUsages::TEXTURE_BINDING,
-            view_formats: &[TextureFormat::R32Float],
-        },
-        Default::default(),
-        f32_slice_as_bytes(&u),
-    );
-
-    let v_tx = device.create_texture_with_data(
-        queue,
-        &TextureDescriptor {
-            label: Some("y"),
-            size: Extent3d {
-                width: w / 2,
-                height: h / 2,
-                depth_or_array_layers: 1,
-            },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format: TextureFormat::R32Float,
-            usage: TextureUsages::TEXTURE_BINDING,
-            view_formats: &[TextureFormat::R32Float],
-        },
-        Default::default(),
-        f32_slice_as_bytes(&v),
-    );
-
     spawn_channel_stats_thread(y, u, v);
-
-    Ok((
-        y_tx.create_view(&TextureViewDescriptor {
-            label: Some("y view"),
-            format: Some(TextureFormat::R32Float),
-            dimension: Some(wgpu::TextureViewDimension::D2),
-            usage: Some(TextureUsages::TEXTURE_BINDING),
-            aspect: wgpu::TextureAspect::All,
-            base_mip_level: 0,
-            mip_level_count: None,
-            base_array_layer: 0,
-            array_layer_count: None,
-        }),
-        u_tx.create_view(&TextureViewDescriptor {
-            label: Some("y view"),
-            format: Some(TextureFormat::R32Float),
-            dimension: Some(wgpu::TextureViewDimension::D2),
-            usage: Some(TextureUsages::TEXTURE_BINDING),
-            aspect: wgpu::TextureAspect::All,
-            base_mip_level: 0,
-            mip_level_count: None,
-            base_array_layer: 0,
-            array_layer_count: None,
-        }),
-        v_tx.create_view(&TextureViewDescriptor {
-            label: Some("y view"),
-            format: Some(TextureFormat::R32Float),
-            dimension: Some(wgpu::TextureViewDimension::D2),
-            usage: Some(TextureUsages::TEXTURE_BINDING),
-            aspect: wgpu::TextureAspect::All,
-            base_mip_level: 0,
-            mip_level_count: None,
-            base_array_layer: 0,
-            array_layer_count: None,
-        }),
-    ))
+    Ok(views)
 }
 
 fn open_image(
     device: &Device,
     queue: &Queue,
     path: &Path,
-) -> anyhow::Result<(TextureView, TextureView, TextureView)> {
+) -> anyhow::Result<ImageViews> {
     if path.extension().is_some_and(|ext| ext == "yuv") {
         return open_yuv(device, queue, path, 3840, 2160);
     }
 
-    let (r_view, g_view, b_view) = {
+    let views = {
         let image = image::ImageReader::open(path)
             .unwrap()
             .with_guessed_format()
@@ -734,54 +648,26 @@ fn open_image(
             }
         } else {
             for [r, g, b] in rgb.as_chunks::<3>().0 {
-                channel_r.push(r.powf(2.2));
-                channel_g.push(g.powf(2.2));
-                channel_b.push(b.powf(2.2));
+                channel_r.push(srgb_to_linear(*r));
+                channel_g.push(srgb_to_linear(*g));
+                channel_b.push(srgb_to_linear(*b));
             }
         }
 
-        if path.extension().is_some_and(|e| e == "exr") {
-            dbg!(::exr::prelude::read_all_data_from_file(path).unwrap());
-        }
-
-        let create_channel_view = |label: &'static str, values: &[f32]| {
-            let texture = device.create_texture_with_data(
-                queue,
-                &TextureDescriptor {
-                    label: Some(label),
-                    size: Extent3d {
-                        width: image_width,
-                        height: image_height,
-                        depth_or_array_layers: 1,
-                    },
-                    mip_level_count: 1,
-                    sample_count: 1,
-                    dimension: wgpu::TextureDimension::D2,
-                    format: TextureFormat::R32Float,
-                    usage: TextureUsages::TEXTURE_BINDING,
-                    view_formats: &[TextureFormat::R32Float],
-                },
-                wgpu::wgt::TextureDataOrder::default(),
-                f32_slice_as_bytes(values),
-            );
-            texture.create_view(&TextureViewDescriptor {
-                label: Some(label),
-                format: Some(TextureFormat::R32Float),
-                dimension: Some(wgpu::TextureViewDimension::D2),
-                usage: Some(TextureUsages::TEXTURE_BINDING),
-                aspect: wgpu::TextureAspect::All,
-                base_mip_level: 0,
-                mip_level_count: None,
-                base_array_layer: 0,
-                array_layer_count: None,
-            })
-        };
-        let r_view = create_channel_view("r-channel-view", &channel_r);
-        let g_view = create_channel_view("g-channel-view", &channel_g);
-        let b_view = create_channel_view("b-channel-view", &channel_b);
+        let r_view = create_channel_view(device, queue, "r-channel", image_width, image_height, &channel_r);
+        let g_view = create_channel_view(device, queue, "g-channel", image_width, image_height, &channel_g);
+        let b_view = create_channel_view(device, queue, "b-channel", image_width, image_height, &channel_b);
         spawn_channel_stats_thread(channel_r, channel_g, channel_b);
 
-        (r_view, g_view, b_view)
+        (r_view, g_view, b_view, [image_width, image_height])
     };
-    Ok((r_view, g_view, b_view))
+    Ok(views)
+}
+
+/// R, G, B (or Y, Cb, Cr) channel views, and the image size in pixels.
+type ImageViews = (TextureView, TextureView, TextureView, [u32; 2]);
+
+/// sRGB transfer function (IEC 61966-2-1), encoded -> linear.
+fn srgb_to_linear(v: f32) -> f32 {
+    if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
 }

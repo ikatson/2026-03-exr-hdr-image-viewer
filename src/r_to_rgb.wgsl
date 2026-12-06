@@ -17,6 +17,10 @@ struct Params {
     nits_to_output_scale: f32,
     tone_map_mode: u32,
     is_yuv: u32,
+    image_width: f32,
+    image_height: f32,
+    view_width: f32,
+    view_height: f32,
 };
 
 @group(0) @binding(4)
@@ -48,8 +52,19 @@ fn vs_main(@builtin(vertex_index) vertex_index: u32) -> VsOut {
     return out;
 }
 
+// Implicit-LOD sampling: the GPU picks the mip level from how many image pixels fall into one
+// screen pixel, so a downscaled image is averaged instead of point-sampled (no aliasing).
 fn sample_channel(tex: texture_2d<f32>, uv: vec2<f32>) -> f32 {
-    return textureSampleLevel(tex, channel_sampler, uv, 0.0).r;
+    return textureSample(tex, channel_sampler, uv).r;
+}
+
+// Image UV for a framebuffer position: the image is scaled to fit the view, aspect ratio kept,
+// centered. Must match RenderPipelineState::image_rect.
+fn fit_uv(frag_xy: vec2<f32>) -> vec2<f32> {
+    let view = vec2<f32>(params.view_width, params.view_height);
+    let image = vec2<f32>(params.image_width, params.image_height);
+    let size = image * min(view.x / image.x, view.y / image.y);
+    return (frag_xy - (view - size) * 0.5) / size;
 }
 
 fn mul_rows3(
@@ -131,8 +146,10 @@ fn gt7_tonemap(x: vec3<f32>, peak: f32) -> vec3<f32> {
     );
 }
 
+// Reinhard with the display peak as its asymptote: ~identity near black, approaches `peak`.
 fn reinhard_tonemap_component(x: f32, peak: f32) -> f32 {
-    return x * (1 + x/(peak * peak)) / (1.0 + x);
+    let v = max(x, 0.0);
+    return v / (1.0 + v / peak);
 }
 
 fn reinhard_tonemap(x: vec3<f32>, peak: f32) -> vec3<f32> {
@@ -292,10 +309,14 @@ fn eetf_component(e1: f32, ks: f32, max_lum: f32, b: f32) -> f32 {
 
 @fragment
 fn fs_main(in: VsOut) -> FsOut {
-    let uv = vec2<f32>(in.uv.x, 1.0 - in.uv.y);
+    let uv = fit_uv(in.position.xy);
+    // sample before branching: implicit-LOD sampling needs uniform control flow
     let r = sample_channel(r_tex, uv);
     let g = sample_channel(g_tex, uv);
     let b = sample_channel(b_tex, uv);
+    if any(uv < vec2<f32>(0.0)) || any(uv > vec2<f32>(1.0)) {
+        return FsOut(vec4<f32>(0.0, 0.0, 0.0, 1.0), vec4<f32>(0.0));
+    }
     var color = vec3<f32>(r, g, b);
     var debug_value = color;
 
@@ -314,8 +335,14 @@ fn fs_main(in: VsOut) -> FsOut {
         color = pq_eotf(color);
         color = bt2020_to_709(color);
     } else {
+        // scene-linear: exposure is a plain multiply, the same as more or less light
         color = color * params.sdr_white_nits;
         color *= params.exposure;
+        if (params.tone_map_mode == 7u) {
+            // BT.2390 EETF works on PQ values: encode, map into the display range, decode
+            let pq = pq_eotf_inv(clamp(color, vec3<f32>(0.0), vec3<f32>(10000.0)));
+            color = pq_eotf(apply_bt2390_eetf(pq, 0., params.peak_luma_nits));
+        }
     }
 
     color = tonemap_nits(color, params.tone_map_mode, params.sdr_white_nits, params.peak_luma_nits);
