@@ -189,6 +189,7 @@ impl State {
         println!(
             "controls: - = peak luminance / 1.1, = = peak luminance * 1.1, 0 = OS peak luminance"
         );
+        println!("controls: B = black level up (x1.41), Shift+B = down, N = black level 0");
         println!("controls: T = cycle tone mapping, Shift+T = cycle tone mapping backwards");
         println!("controls: F = toggle fullscreen");
         let mut state = state;
@@ -287,6 +288,9 @@ impl State {
             self.renderer.hdr.peak_luma_nits,
             peak_mode,
         );
+        if self.renderer.black_level > 0.0 {
+            text.push_str(&format!(" BLK {:.1e}", self.renderer.black_level));
+        }
         if let Some([r, g, b]) = self.picked_source_rgb {
             text.push_str(&format!(" IN {:.2} {:.2} {:.2}", r, g, b));
         }
@@ -322,6 +326,28 @@ impl State {
 
     fn adjust_exposure(&mut self, factor: f32) {
         self.renderer.exposure = (self.renderer.exposure * factor).max(0.001);
+        self.renderer.update_shader_params(&self.queue);
+        self.refresh_overlay_text();
+    }
+
+    /// Black level in half-stop steps, starting at 1e-5 (image units); stepping down past it
+    /// sets 0.
+    fn adjust_black_level(&mut self, up: bool) {
+        const START: f32 = 1e-5;
+        let step = std::f32::consts::SQRT_2;
+        let b = self.renderer.black_level;
+        self.renderer.black_level = match (up, b > 0.0) {
+            (true, false) => START,
+            (true, true) => b * step,
+            (false, true) if b / step >= START * 0.99 => b / step,
+            _ => 0.0,
+        };
+        self.renderer.update_shader_params(&self.queue);
+        self.refresh_overlay_text();
+    }
+
+    fn reset_black_level(&mut self) {
+        self.renderer.black_level = 0.0;
         self.renderer.update_shader_params(&self.queue);
         self.refresh_overlay_text();
     }
@@ -567,6 +593,10 @@ impl ApplicationHandler for App {
                     }
                     PhysicalKey::Code(KeyCode::KeyT) => state.cycle_tone_map(1),
                     PhysicalKey::Code(KeyCode::KeyF) => state.toggle_fullscreen(),
+                    PhysicalKey::Code(KeyCode::KeyB) => {
+                        state.adjust_black_level(!state.modifiers.shift_key())
+                    }
+                    PhysicalKey::Code(KeyCode::KeyN) => state.reset_black_level(),
                     _ => {}
                 }
             }

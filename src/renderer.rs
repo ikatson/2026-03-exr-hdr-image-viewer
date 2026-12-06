@@ -46,6 +46,7 @@ struct ShaderParams {
     image_height: f32,
     view_width: f32,
     view_height: f32,
+    black_level: f32,
 }
 
 fn shader_params_as_bytes(params: &ShaderParams) -> &[u8] {
@@ -64,6 +65,8 @@ pub struct RenderPipelineState {
     params_buffer: wgpu::Buffer,
     pub hdr: DisplayHDR,
     pub exposure: f32,
+    /// Subtracted from every image value before exposure (image units).
+    pub black_level: f32,
     pub tone_map_mode: ToneMapMode,
     is_yuv: u32,
     image_size: [u32; 2],
@@ -222,6 +225,7 @@ impl RenderPipelineState {
             tone_map_mode: ToneMapMode::Off,
             hdr: DisplayHDR::default(),
             exposure: 1.,
+            black_level: 0.,
             is_yuv: is_yuv as u32,
             image_size,
             viewport,
@@ -257,6 +261,7 @@ impl RenderPipelineState {
             image_height: self.image_size[1] as f32,
             view_width: self.viewport[0] as f32,
             view_height: self.viewport[1] as f32,
+            black_level: self.black_level,
         };
         queue.write_buffer(&self.params_buffer, 0, shader_params_as_bytes(&params));
     }

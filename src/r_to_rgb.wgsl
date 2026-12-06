@@ -21,6 +21,7 @@ struct Params {
     image_height: f32,
     view_width: f32,
     view_height: f32,
+    black_level: f32,
 };
 
 @group(0) @binding(4)
@@ -335,6 +336,8 @@ fn fs_main(in: VsOut) -> FsOut {
         color = pq_eotf(color);
         color = bt2020_to_709(color);
     } else {
+        // black level offset in image units, then nothing can be below black
+        color = max(color - vec3<f32>(params.black_level), vec3<f32>(0.0));
         // scene-linear: exposure is a plain multiply, the same as more or less light
         color = color * params.sdr_white_nits;
         color *= params.exposure;
