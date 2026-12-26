@@ -4,9 +4,9 @@ The article is `template.html`. `build.py` puts the pictures, videos and data in
 
     python3 build.py ../../what_is_hdr.html
 
-The playground is a separate page, `playground.html`. It uses the article's styles.
+`playground.html` is the section "Playground". `build.py` puts it into the article.
 
-    python3 build.py ../../what_is_hdr_playground.html playground.html
+Every push to `main` publishes the article at <https://ikatson.github.io/2026-03-exr-hdr-image-viewer/>.
 
 ## Open the room in Blender
 

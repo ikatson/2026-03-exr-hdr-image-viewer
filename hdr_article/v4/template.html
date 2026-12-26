@@ -115,7 +115,7 @@ pre{background:var(--panel);padding:1rem;overflow-x:auto;font-size:.86rem;line-h
 <li><strong><a href="#white">Paper white</a> is the idea to remember.</strong> It is how bright a plain white page looks. In SDR that was the maximum. In HDR it is somewhere in the middle.</li>
 </ul>
 <nav class="toc" aria-label="Contents"><b>On this page</b><ol>
-<li><a href="#see">See the difference</a></li><li><a href="#pipeline">From light to screen, in four steps</a></li><li><a href="#ideal">The ideal picture stores real light</a></li><li><a href="#sdr">SDR stores a share of your screen’s maximum</a></li><li><a href="#hdr">HDR stores exact amounts of light</a></li><li><a href="#white">Paper white</a></li><li><a href="#movies">Movies</a></li><li><a href="#games">Games</a></li><li><a href="#capture">How to capture an HDR picture</a></li><li><a href="#generate">How to generate one with math</a></li><li><a href="#appendix">Appendix for software engineers</a></li></ol></nav>
+<li><a href="#see">See the difference</a></li><li><a href="#pipeline">From light to screen, in four steps</a></li><li><a href="#ideal">The ideal picture stores real light</a></li><li><a href="#sdr">SDR stores a share of your screen’s maximum</a></li><li><a href="#hdr">HDR stores exact amounts of light</a></li><li><a href="#white">Paper white</a></li><li><a href="#movies">Movies</a></li><li><a href="#games">Games</a></li><li><a href="#playground">Playground</a></li><li><a href="#capture">How to capture an HDR picture</a></li><li><a href="#generate">How to generate one with math</a></li><li><a href="#appendix">Appendix for software engineers</a></li></ol></nav>
 
 <h2 id="see">See the difference</h2>
 <figure class="wide">
@@ -221,6 +221,10 @@ pre{background:var(--panel);padding:1rem;overflow-x:auto;font-size:.86rem;line-h
 <figcaption id="tmcap" aria-live="polite"></figcaption>
 </figure>
 <p>Many games still get this wrong. They guess the peak, or stretch a finished SDR picture and call it HDR. Modders repair them one at a time with tools such as <a href="https://github.com/clshortfuse/renodx">RenoDX</a> and <a href="https://github.com/Filoppi/Luma-Framework">Luma</a>.</p>
+
+<h2 id="playground">Playground: try it yourself</h2>
+<p>Here is the room again, with all the settings in your hands. Each half of the picture has its own. Start with one of the comparisons, then change anything.</p>
+{{playground.html}}
 
 <h2 id="capture">How to capture an HDR picture</h2>
 <p>You need a source that hasn’t been squeezed yet. That means <em>linear</em> values, which are proportional to light, or <em>log</em> values, which can be turned back into linear ones.</p>
