@@ -21,31 +21,41 @@ def unpq(e):
     p = e.clip(0, 1)**(32/2523); return 1e4*(np.maximum(p-3424/4096, 0)/(2413/128-2392/128*p))**(16384/2610)
 def jpg(x, name, q=84): Image.fromarray((srgb(x.clip(0, 1))*255+.5).astype('u1')).save(here/name, quality=q, subsampling=0)
 
-def grade(x, knee, peak, top):
-    """Tone map: nits below the knee stay as they are, `top` nits lands on `peak`, a log curve in between."""
-    def curve(v):
-        r = peak-knee; k = np.log1p((top-knee)/r*2.2)
-        return np.where(v <= knee, v, knee+r*np.log1p(np.maximum(v-knee, 0)/r*2.2)/k)
-    L = np.maximum(x@Y, 1e-6); a = x*(curve(L)/L)[..., None]; b = curve(x)    # keep hue / let brights go white
-    o = .55*a+.45*b; m = o.max(-1); lim = np.where(m > peak*.9, peak*(.9+.1*np.tanh((m/peak-.9)/.1)), m)
-    return o*(lim/np.maximum(m, 1e-6))[..., None]
+# Tone curves: scene nits in, picture nits out. All of them treat the room the same way, up to 200 nits in the scene (paper and wall).
+# From there on, SDR has to squeeze the sky, the sun and the glare under its white; HDR lets them rise.
+ROOM = [(1, .45), (10, 4.5), (60, 27), (200, 80)]
+SDR = ROOM+[(1000, 124), (5000, 160), (3e4, 186), (3e5, 200)]
+HDR = ROOM+[(1000, 200), (5000, 520), (3e4, 1150), (3e5, 2000)]
+SIM = ROOM+[(1000, 185), (5000, 410), (3e4, 740), (3e5, 1000)]     # HDR for the simulations, where 1,000 nits is your screen's white
+def curve(points):
+    """A smooth, always rising curve through the points, on log scales."""
+    x, y = np.log(np.array(points, np.float64)).T; h, d = np.diff(x), np.diff(y)/np.diff(x)
+    m = np.concatenate([[d[0]], 2/(1/d[1:]+1/d[:-1]), [d[-1]]])
+    g = np.linspace(x[0], x[-1], 4096); i = np.clip(np.searchsorted(x, g)-1, 0, len(h)-1); t = (g-x[i])/h[i]
+    v = y[i]*(1+2*t)*(1-t)**2+y[i+1]*t*t*(3-2*t)+h[i]*(m[i]*t*(1-t)**2-m[i+1]*t*t*(1-t))
+    return lambda n: np.where(n < points[0][0], n*points[0][1]/points[0][0], np.exp(np.interp(np.log(np.maximum(n, 1e-6)), g, v)))
+def grade(x, points):
+    c, peak = curve(points), points[-1][1]
+    L = np.maximum(x@Y, 1e-6); a = x*(c(L)/L)[..., None]; b = c(np.maximum(x, 0))      # keep the color, or let brights go white: mostly the first
+    o = .7*a+.3*b; m = o.max(-1); lim = np.where(m > peak*.9, peak*(.9+.1*np.tanh((m/peak-.9)/.1)), m)
+    return (o*(lim/np.maximum(m, 1e-6))[..., None]).astype(np.float32)
 
 def video(nits, name, crf=13):
     """One-frame HDR10 video, twice: AV1 for Chrome, Edge and Firefox, HEVC for Safari."""
     h, w = nits.shape[0]//2*2, nits.shape[1]//2*2
     raw = (pq((nits[:h, :w]@TO2020.T))*65535+.5).astype('<u2').tobytes()
     tags = ['-color_primaries', 'bt2020', '-color_trc', 'smpte2084', '-colorspace', 'bt2020nc', '-color_range', 'tv']
-    for out, enc in ((f'{name}.av1.mp4', ['-c:v', 'libaom-av1', '-crf', str(crf), '-cpu-used', '3']),
+    for out, enc in ((f'{name}.av1.mp4', ['-c:v', 'libaom-av1', '-crf', str(crf-8), '-cpu-used', '3']),
                      (f'{name}.hevc.mp4', ['-c:v', 'libx265', '-crf', str(crf-1), '-preset', 'slow', '-tag:v', 'hvc1', '-x265-params', 'log-level=error:hdr10=1:colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc'])):
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb48le', '-s', f'{w}x{h}', '-r', '1', '-i', '-',
             '-vf', 'scale=in_range=full:out_range=tv:out_color_matrix=bt2020:flags=accurate_rnd+full_chroma_int,format=yuv420p10le',
             *enc, '-frames:v', '1', *tags, '-movflags', '+faststart', str(here/out)], input=raw, check=True)
 
 if __name__ == '__main__':
-    e = np.minimum(s, 3e5)*.5                               # both versions: one stop under the real room
+    e = np.minimum(s, 3e5)
     fit = lambda x: np.minimum(unpq(shrink(pq(x), 1440)), x.max()).astype(np.float32)
-    sdr, hdr = fit(grade(e, 110, WHITE, 1.3e4)), fit(grade(e, 110, 2000, 9e4))
-    jpg(sdr/WHITE, 'sdr.jpg'); jpg(sdr/1000, 'sim_sdr.jpg'); jpg(fit(grade(e, 110, 1000, 6e4))/1000, 'sim_hdr.jpg')
+    sdr, hdr = fit(grade(e, SDR)), fit(grade(e, HDR))
+    jpg(sdr/WHITE, 'sdr.jpg'); jpg(sdr/1000, 'sim_sdr.jpg'); jpg(fit(grade(e, SIM))/1000, 'sim_hdr.jpg')
     video(sdr, 'sdr'); video(hdr, 'hdr')
     t = np.full((360, 640, 3), 203., np.float32); t[110:250, 250:390] = 1000; video(t, 'test', 12)
     # scene light for the interactive figures: log2, 1 nit to 2^20 nits, dithered so that 8 bits do not band

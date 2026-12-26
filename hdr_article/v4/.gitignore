@@ -2,4 +2,6 @@
 *.exr
 *.blend
 *.blend1
+!room/room.blend
+room/assets/
 __pycache__/

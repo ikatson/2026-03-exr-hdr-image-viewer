@@ -116,12 +116,12 @@ pre{background:var(--panel);padding:1rem;overflow-x:auto;font-size:.86rem;line-h
 <figure class="wide">
 <div class="ui"><div class="seg" id="mode" role="group" aria-label="Type of comparison"><button data-v="sim">Simulated</button><button data-v="real">Real HDR</button></div><button class="btn" data-big="cmp">Fill the screen</button><button class="btn" id="play" hidden>Show the HDR pictures</button></div>
 <div class="stage" id="cmp">
-<div id="sim"><div class="cap"><span>SDR</span><span>HDR</span></div><div class="wipe"><img src="{{sim_sdr.jpg}}" width="1440" height="960" alt="A room with a tall window. In SDR the sunlit sea outside is about as bright as the paper in the room."><img class="top" src="{{sim_hdr.jpg}}" width="1440" height="960" alt="The same room in HDR. The room is unchanged, and the sun, the sky and the sea outside are far brighter."><input type="range" min="0" max="100" value="30" step="0.5" aria-label="Move the line between SDR and HDR"></div></div>
+<div id="sim"><div class="cap"><span>SDR</span><span>HDR</span></div><div class="wipe"><img src="{{sim_sdr.jpg}}" width="1440" height="960" alt="A room with a tall window. In SDR the sunlit sea outside is about as bright as the paper in the room."><img class="top" src="{{sim_hdr.jpg}}" width="1440" height="960" alt="The same room in HDR. The shaded parts of the room are unchanged, and the sun, the sky and the sea outside are far brighter."><input type="range" min="0" max="100" value="30" step="0.5" aria-label="Move the line between SDR and HDR"></div></div>
 <div id="real" class="pair" hidden><div><div class="cap"><span>SDR</span></div><video muted playsinline preload="auto" width="1440" height="960" aria-label="The room in SDR"><source src="{{sdr.av1.mp4}}" type='video/mp4; codecs="av01.0.08M.10.0.110.09.16.09.0"'><source src="{{sdr.hevc.mp4}}" type='video/mp4; codecs="hvc1.2.4.L120.B0"'></video></div><div><div class="cap"><span>HDR</span></div><video muted playsinline preload="auto" width="1440" height="960" aria-label="The room in HDR, with a much brighter view outside"><source src="{{hdr.av1.mp4}}" type='video/mp4; codecs="av01.0.08M.10.0.110.09.16.09.0"'><source src="{{hdr.hevc.mp4}}" type='video/mp4; codecs="hvc1.2.4.L120.B0"'></video></div></div>
 </div>
 <figcaption id="modenote" aria-live="polite"></figcaption>
 </figure>
-<p>The room is the same in both. Only the view through the window changes. In SDR, the sun has to share its brightness with a sheet of paper. In HDR, it doesn’t.</p>
+<p>The shaded parts of the room are the same in both. Only the view and the sunlit spots change. In SDR, the sun has to share its brightness with a sheet of paper. In HDR, it doesn’t.</p>
 
 <h3 id="test">Is your screen showing HDR right now?</h3>
 <figure><video id="testv" muted playsinline preload="auto" width="640" height="360" style="display:block;width:100%;height:auto" aria-label="A white rectangle with a square inside it. On a working HDR screen, the square is much brighter."><source src="{{test.av1.mp4}}" type='video/mp4; codecs="av01.0.04M.10.0.110.09.16.09.0"'><source src="{{test.hevc.mp4}}" type='video/mp4; codecs="hvc1.2.4.L93.B0"'></video>
@@ -144,7 +144,7 @@ pre{background:var(--panel);padding:1rem;overflow-x:auto;font-size:.86rem;line-h
 <p><strong>A note on color.</strong> A pixel says two things: how much light, and which color. The rules for the second part are called a <em>color space</em>. HDR changes the first part far more, so this article talks only about brightness. Color waits in the <a href="#color">appendix</a>.</p>
 
 <h2 id="ideal">The ideal picture stores real light</h2>
-<p>Brightness is measured in nits. Imagine a picture in which every pixel simply holds that number, so that 1 means 1 nit. In the room below, the white wall is about 220, and the sun is about a billion.</p>
+<p>Brightness is measured in nits. Imagine a picture in which every pixel simply holds that number, so that 1 means 1 nit. In the room below, the white wall is about 180, and the sun is about a billion.</p>
 <figure class="wide">
 <div class="ui"><label><span>Exposure</span><input type="range" id="exp" min="0" max="100" step="0.2" value="17" aria-label="Exposure"><output id="expv"></output></label></div>
 <div class="stage"><div class="frame" id="ideal-f"><canvas id="idealc" width="1200" height="800" tabindex="0" role="img" aria-label="The room with its true brightness values. The sun is about a billion nits, the monitor about 200, the dark corner a few."></canvas></div></div>
@@ -166,9 +166,9 @@ pre{background:var(--panel);padding:1rem;overflow-x:auto;font-size:.86rem;line-h
 <ul class="key" id="sdr-k"></ul>
 <figcaption>The room on an SDR monitor. The first number is what the file stores for red, green and blue. The second is the light your monitor gives off. Move the slider: only the light changes.</figcaption>
 </figure>
-<p>The sun was five million times brighter than the wall. Here it is less than twice as bright. To make room for the window, I also had to show the room at half its real brightness.</p>
+<p>The sun was five million times brighter than the wall. Here it is less than three times as bright. To make room for the window, I also had to show the room at 40% of its real brightness.</p>
 <p>SDR quietly assumes that the maximum isn’t too high. White is everywhere, in pages, shirts and snow. If white were 2,000 nits, you would squint at your email.</p>
-<p>Look at the numbers again. The wall gives off about half as much light as white, but its value is far more than half of 255. SDR stores brightness on a curve called <em>gamma</em>, which saves more values for dark tones, where your eyes are pickier. The curve is a <em>transfer function</em>: the rule that turns light into stored numbers.</p>
+<p>Look at the numbers again. The wall gives off well under half as much light as white, but its value is more than half of 255. SDR stores brightness on a curve called <em>gamma</em>, which saves more values for dark tones, where your eyes are pickier. The curve is a <em>transfer function</em>: the rule that turns light into stored numbers.</p>
 <p>With 8 bits there are 256 values. Stretch them over too much brightness and smooth skies break into visible bands. By my estimate, 8-bit SDR holds up to around 300 nits. The appendix <a href="#limit">shows the math</a>.</p>
 
 <h2 id="hdr">HDR stores exact amounts of light</h2>
@@ -337,7 +337,7 @@ P = 1 nit * (255 / 115)^2.2 ≈ 6 nits</code></pre>
 </div>
 
 <h2 id="credits">How this page was made</h2>
-<p class="credits">The room is a 3D scene I rendered in Blender, so the brightness of every pixel is known. The sun is set to a billion nits, a realistic value for a low sun. The SDR and HDR versions show the room at half its real brightness, with SDR white at 200 nits. The real HDR version peaks at 2,000 nits, and the simulations treat your screen’s white as 1,000. The cinema in the movie demo is from Google’s <a href="https://hdrplusdata.org/">HDR+ Burst Photography Dataset</a> (Hasinoff et al., 2016), cropped and regraded, under <a href="https://hdrplusdata.org/dataset.html">CC BY-SA</a>. For a longer guide to HDR photography, with more tests for your screen, see <a href="https://gregbenzphotography.com/hdr/">Greg Benz’s HDR page</a>.</p>
+<p class="credits">The room is a 3D scene I rendered in Blender, so the brightness of every pixel is known. The sun is set to a billion nits, a realistic value for a low sun. The SDR and HDR versions show the room at 40% of its real brightness, with SDR white at 200 nits. The real HDR version peaks at 2,000 nits, and the simulations treat your screen’s white as 1,000. The chairs, table, plant, materials and the view of the bay are free scans from <a href="https://polyhaven.com">Poly Haven</a>. The cinema in the movie demo is from Google’s <a href="https://hdrplusdata.org/">HDR+ Burst Photography Dataset</a> (Hasinoff et al., 2016), cropped and regraded, under <a href="https://hdrplusdata.org/dataset.html">CC BY-SA</a>. For a longer guide to HDR photography, with more tests for your screen, see <a href="https://gregbenzphotography.com/hdr/">Greg Benz’s HDR page</a>.</p>
 </main>
 <script>
 "use strict";

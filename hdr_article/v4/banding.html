@@ -25,8 +25,8 @@
 <p>Nobody makes SDR pictures for a 4,000-nit screen, so here is what would happen if they did. The picture always has the same brightness. Only the peak that its 256 values have to reach changes.</p>
 <figure class="wide">
 <div class="ui"><label><span>SDR peak</span><input type="range" id="peak" min="0" max="100" step="0.5" value="76.5"><output id="peakv" style="min-width:6.5em"></output></label></div>
-<div class="ui"><div class="seg" id="zoom" role="group" aria-label="Part of the picture"><button data-v="all">Whole picture</button><button data-v="desk">Desk</button><button data-v="sky">Sky</button></div><label class="check"><input type="checkbox" id="grain"><span>Add camera noise</span></label><button class="btn" id="fill">Fill the screen</button></div>
-<div class="stage" id="band"><div class="cap"><span>8-bit SDR</span><span>No rounding</span></div><div class="view"><canvas id="nightc" width="1200" height="800" role="img" aria-label="A dark room at night with a bright lamp. The higher the SDR peak, the more the sky, the wall and the switched-off monitor break into bands."></canvas><span class="line"></span><input type="range" id="split" min="0" max="100" step="0.5" value="78" aria-label="Move the line between 8-bit SDR and the unrounded picture"></div></div>
+<div class="ui"><div class="seg" id="zoom" role="group" aria-label="Part of the picture"><button data-v="all">Whole picture</button><button data-v="desk">Desk</button><button data-v="wall">Wall</button></div><label class="check"><input type="checkbox" id="grain"><span>Add camera noise</span></label><button class="btn" id="fill">Fill the screen</button></div>
+<div class="stage" id="band"><div class="cap"><span>8-bit SDR</span><span>No rounding</span></div><div class="view"><canvas id="nightc" width="1200" height="800" role="img" aria-label="A dark room at night with a bright lamp. The higher the SDR peak, the more the walls and the switched-off monitor break into bands."></canvas><span class="line"></span><input type="range" id="split" min="0" max="100" step="0.5" value="78" aria-label="Move the line between 8-bit SDR and the unrounded picture"></div></div>
 <figcaption>Drag the line in the picture. <span id="bandnote" aria-live="polite"></span></figcaption>
 </figure>
 
@@ -64,7 +64,7 @@ const fmt=(n,d=2)=>n.toLocaleString("en-US",{maximumSignificantDigits:d});
 const W=1200,H=800,ref=()=>clamp(+$("ref").value||200,50,2000),stretch=()=>50**($("peak").value/100);
 const left=k=>Math.floor(255*enc(1/k)+1e-9)+1;            // how many of the 256 values lie at or below this screen's white
 let base,rnd,gauss,view="all";
-const VIEWS={all:[1,0,0],desk:[2.6,.60,.46],sky:[2.6,.06,.04]};
+const VIEWS={all:[1,0,0],desk:[2.6,.61,.44],wall:[2.6,.61,0]};
 
 const draw=()=>{const k=stretch(),R=ref(),P=k*R,n=left(k);
  $("peakv").textContent=fmt(P)+" nits";
