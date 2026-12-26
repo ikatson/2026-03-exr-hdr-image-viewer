@@ -4,6 +4,10 @@ The article is `template.html`. `build.py` puts the pictures, videos and data in
 
     python3 build.py ../../what_is_hdr.html
 
+The playground is a separate page, `playground.html`. It uses the article's styles.
+
+    python3 build.py ../../what_is_hdr_playground.html playground.html
+
 ## Open the room in Blender
 
 Open `room/room.blend` in Blender 5.1 or newer. Everything is inside that one file: models, materials, the photo of the bay and the lights.
@@ -22,6 +26,7 @@ On a Mac, `blender` is usually `/Applications/Blender.app/Contents/MacOS/Blender
     blender -b room/room.blend -P room/render.py -- night 1200 512    # night.exr, night.npy
     python3 images.py     # needs scene.npy, numpy, pillow and ffmpeg: all pictures and one-frame HDR videos in the article
     python3 banding.py    # needs night.npy, numpy and pillow: the night picture in the section about banding
+    python3 playground.py # needs scene.npy, night.npy, numpy and pillow: the full range of both pictures for the playground
 
 The two numbers are the width in pixels and the samples per pixel. In these EXR files, 1.0 = 1 nit.
 The renders (`.exr`, `.npy`) are large and can be made again, so they are not in the repo.
