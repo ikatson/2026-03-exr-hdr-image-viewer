@@ -88,9 +88,14 @@ code{font:.88em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 pre{background:var(--panel);padding:1rem;overflow-x:auto;font-size:.86rem;line-height:1.5;border-radius:4px}
 #room{padding:clamp(1rem,6vw,3.5rem)}#room canvas{display:block;width:100%;height:auto;outline:.4rem solid #08080a}
 #ramp{height:7rem;width:100%;display:block}#codes{height:1.6rem;width:100%;display:block}
-#chart{width:100%;height:auto;display:block}
-#chart text{font:13px system-ui,sans-serif;fill:var(--soft)}
-@media (max-width:38rem){#chart text{font-size:21px}}
+#band{overflow:hidden}
+#band .view{position:relative;overflow:hidden}
+#band canvas{transform-origin:0 0}
+#split{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+#band .line{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff8;pointer-events:none}
+#band .view:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.values{display:flex;height:3.4rem;border-radius:4px;overflow:hidden;font:.82rem/1.25 system-ui,sans-serif;color:#111}
+.values i{font-style:normal;padding:.45rem .5rem;white-space:nowrap;overflow:hidden}
 .app{margin-top:6rem;border-top:3px solid var(--fg);padding-top:1rem}
 .app>h2:first-child{margin-top:1rem}
 .credits{font-size:.98rem;color:var(--soft)}
@@ -169,7 +174,7 @@ pre{background:var(--panel);padding:1rem;overflow-x:auto;font-size:.86rem;line-h
 <p>The sun was five million times brighter than the wall. Here it is less than three times as bright. To make room for the window, I also had to show the room at 40% of its real brightness.</p>
 <p>SDR quietly assumes that the maximum isn’t too high. White is everywhere, in pages, shirts and snow. If white were 2,000 nits, you would squint at your email.</p>
 <p>Look at the numbers again. The wall gives off well under half as much light as white, but its value is more than half of 255. SDR stores brightness on a curve called <em>gamma</em>, which saves more values for dark tones, where your eyes are pickier. The curve is a <em>transfer function</em>: the rule that turns light into stored numbers.</p>
-<p>With 8 bits there are 256 values. Stretch them over too much brightness and smooth skies break into visible bands. By my estimate, 8-bit SDR holds up to around 300 nits. The appendix <a href="#limit">shows the math</a>.</p>
+<p>With 8 bits there are 256 values. Stretch them over too much brightness and smooth skies break into visible bands. By my eye, 8-bit SDR can go to around 2,000 nits if it is dithered, which means mixed with a little noise. In the appendix you can <a href="#limit">find your own limit</a>.</p>
 
 <h2 id="hdr">HDR stores exact amounts of light</h2>
 <p>HDR means <em>high dynamic range</em>. It cuts fewer corners than SDR, so it gets closer to the ideal picture. In its main form, a value stands for a fixed number of nits on every screen.</p>
@@ -316,24 +321,42 @@ c1 = 0.8359375   c2 = 18.8515625   c3 = 18.6875</code></pre>
 </table></div>
 
 <h2 id="limit">How bright can 8-bit SDR get before it bands?</h2>
-<p><strong>Strictly, about 6 nits. In practice, around 300.</strong> Here is where both numbers come from.</p>
-<p>Take a perfect OLED screen in a dark room, and simplify sRGB to gamma 2.2. For a peak of <code>P</code> nits, value <code>n</code> gives off</p>
-<pre><code>L(n) = P * (n / 255)^2.2</code></pre>
-<p>The relative step from one value to the next is close to</p>
-<pre><code>step(n) = 2.2 / n</code></pre>
-<p>The peak isn’t in that formula. Stretching SDR over a brighter screen doesn’t make its relative steps any larger. What changes is where they land: a coarse, low value moves up to a brightness where your eyes are sharper.</p>
-<p>Now we need a limit for a step that is still acceptable. I use the step of 10-bit PQ, since the industry has settled on it. At 1 nit, that step is 1.9%. To match it, SDR needs</p>
-<pre><code>n = 2.2 / 0.019 ≈ 115
-P = 1 nit * (255 / 115)^2.2 ≈ 6 nits</code></pre>
-<p>So 8-bit SDR matches 10-bit PQ from 1 nit up only if it stops at about 6 nits. That is a band-free range of 2.6 stops, where each stop is a doubling of light.</p>
-<figure>
-<div class="ui"><label><span>SDR peak</span><input type="range" id="lp" min="0" max="100" step="0.5" value="56.5"><output id="lpv"></output></label><div class="seg" id="lb" role="group" aria-label="SDR bit depth"><button data-v="8" aria-pressed="true">8 bits</button><button data-v="10" aria-pressed="false">10 bits</button></div></div>
-<svg id="chart" viewBox="0 0 640 360" role="img" aria-label="Size of one step against brightness, for SDR, 10-bit PQ and the limit of human vision"></svg>
-<figcaption id="limcap" aria-live="polite"></figcaption>
+<p><strong>To around 2,000 nits, by my eye and on the picture below, if it is dithered.</strong> Dithering means adding a little noise before rounding. Without it, faint bands start in smooth, dark areas at around 1,000 nits.</p>
+<p>This is a matter of perception. Your eyes, your screen and the light in your room all change the answer, so find your own number.</p>
+<p>SDR has only 256 values for each color, whatever the brightness of the screen. If the brightest value has to mean more light, the steps between all the values grow. At some point you see them as bands.</p>
+<p>Nobody makes SDR pictures for a 4,000-nit screen, so here is what would happen if they did. The picture always has the same brightness. Only the peak that its 256 values have to reach changes.</p>
+<figure class="wide">
+<div class="ui"><label><span>SDR peak</span><input type="range" id="peak" min="0" max="100" step="0.5" value="76.5"><output id="peakv" style="min-width:6.5em"></output></label></div>
+<div class="ui"><div class="seg" id="zoom" role="group" aria-label="Part of the picture"><button data-v="all">Whole picture</button><button data-v="desk">Desk</button><button data-v="wall">Wall</button></div><div class="seg" id="grain" role="group" aria-label="Noise"><button data-v="none">No noise</button><button data-v="dither">Dithered</button><button data-v="camera">Camera noise</button></div><button class="btn" data-big="band">Fill the screen</button></div>
+<div class="stage" id="band"><div class="cap"><span>8-bit SDR</span><span>No rounding</span></div><div class="view"><canvas id="nightc" width="1200" height="800" role="img" aria-label="A dark room at night with a bright lamp. The higher the SDR peak, the more the walls and the switched-off monitor break into bands."></canvas><span class="line"></span><input type="range" id="split" min="0" max="100" step="0.5" value="78" aria-label="Move the line between 8-bit SDR and the unrounded picture"></div></div>
+<figcaption>Drag the line in the picture. <span id="bandnote" aria-live="polite"></span></figcaption>
 </figure>
-<p>Yet nobody runs a monitor at 6 nits. Real pictures have noise and texture, which hide bands well, and good software adds a little noise (<em>dithering</em>) to smooth gradients. Home TVs commonly show SDR at <a href="https://lightillusion.com/what_is_hdr.html">250 to 400 nits</a>, and most people are happy with it.</p>
-<p>That is why I put the practical limit at around 300 nits. At that peak, the steps at 1 nit are about 6 times larger than in 10-bit PQ. At 1,000 nits they are 10 times larger, and dark gradients suffer. This is a judgment and not a measurement, so move the slider and pick your own.</p>
-<p>The curve for the eye comes from Barten’s model of contrast sensitivity, which PQ was also designed around. Even 10-bit PQ is about 4 times coarser than that limit. 12-bit PQ gets close to it.</p>
+
+<h3>Where the values go</h3>
+<p>Suppose that your screen’s white is <input type="number" id="ref" value="200" min="50" max="2000" step="10" style="width:5.5rem" aria-label="Your screen’s white in nits"> nits. A picture made for a higher peak must keep some of its values for the light above that. Fewer are left for everything you see here:</p>
+<figure><div class="values" aria-hidden="true"><i id="v1" style="background:#d5d7db"></i><i id="v2" style="background:#f5a04c"></i></div>
+<figcaption id="valnote"></figcaption></figure>
+<div class="scroll"><table><thead><tr><th>Peak in nits</th><th class="n">Values up to <span class="r"></span> nits</th><th class="n">Same as</th><th class="n">Darkest tone above black</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p>As a rule of thumb, every fivefold increase in the peak costs one bit. At 1,000 nits, an 8-bit picture looks like a 7-bit one. At 4,000 it looks like 6 bits.</p>
+<p>The darkest tones suffer first. Close to black, sRGB is a straight line, so its steps there are all the same size and grow as fast as the peak does. At a peak of 10,000 nits, nothing can be stored between black and 3 nits.</p>
+<p>One thing never changes: the <em>dynamic range</em>. The brightest value is always 3,295 times brighter than the darkest one above black, which is 11.7 stops. A stop is a doubling of light. A higher peak only moves the whole range up.</p>
+
+<h3>How the demo works</h3>
+<p>For a peak of <code>P</code> nits, each color of each pixel goes through this:</p>
+<pre><code>// what an 8-bit file can store
+value = round(255 * srgb_encode(nits / P) + noise)   // noise is 0, or dithering
+// the light a P-nit screen gives off
+light = P * srgb_decode(value / 255)
+// the same light on your screen
+output = srgb_encode(min(1, light / white))</code></pre>
+<p>Your screen can’t go above its own white, so the lamp is cut off there. Everything darker is shown at the brightness it would have on the brighter screen, with the same steps. One thing is missing: the glare of a real 4,000-nit lamp, which would hide some of the bands near it.</p>
+
+<h3>Why you rarely see this</h3>
+<ul>
+<li><strong>SDR was never meant to be that bright.</strong> White is everywhere in SDR, in pages, walls and shirts. On a 2,000-nit screen, it would be unpleasant to look at long before you noticed any bands.</li>
+<li><strong>Noise hides bands.</strong> Choose “Dithered” above. Software adds this noise on purpose, about one step strong, and it breaks up the edges between the steps. Most photos and films already have noise from the camera, which does the same job. Clean gradients without either, such as in many games and animations, are the hard case.</li>
+</ul>
+<p>So 8 bits are enough for SDR at the brightness people use it. They aren’t enough to stretch SDR into HDR. That takes more bits and a curve that spends them better: 10-bit PQ reaches 10,000 nits and still has <span id="pqn"></span> values up to <span class="r"></span> nits.</p>
 </div>
 
 <h2 id="credits">How this page was made</h2>
@@ -442,19 +465,41 @@ scene.src="{{light.jpg}}";
    if(x-s>4*d&&x<W){t.fillStyle=css("--line");t.fillRect(x-d/2,0,d,h)}s=x;p=k}}};
  seg("enc",v=>{e=v;draw()});$("bits").oninput=draw;draw();addEventListener("resize",draw);matchMedia("(prefers-color-scheme:dark)").addEventListener("change",draw)}
 
-// step size against brightness
-{let bits=8;const X=n=>56+(Math.log10(n)+2)/6*560,Y=s=>322-(Math.log10(s)+1)/3*300,EYE=[[.01,2.2],[.1,.86],[1,.42],[10,.27],[100,.217],[1e3,.202],[1e4,.198]];
- const pqs=n=>{const e=pq(n)*1023;return(unpq(Math.min(1,(e+.5)/1023))-unpq((e-.5)/1023))/n*100};
- const path=a=>"M"+a.map(p=>X(p[0]).toFixed(1)+" "+Y(p[1]).toFixed(1)).join("L");
- const f=()=>{const P=10**(.5+$("lp").value/100*3.5),N=2**bits-1,st=n=>2.2/(N*Math.pow(n/P,1/2.2))*100;$("lpv").textContent=nits(P)+" nits";
-  const g=[],q=[];for(let l=-2;l<=4.001;l+=.05){const n=10**l;if(n<=P*1.0001&&st(n)<=100)g.push([n,st(n)]);q.push([n,pqs(Math.min(n,9900))])}
-  $("chart").innerHTML=[-2,-1,0,1,2,3,4].map(i=>`<path d="M${X(10**i)} 22V322" stroke="var(--line)"/><text x="${X(10**i)}" y="342" text-anchor="middle">${(10**i).toLocaleString("en-US")}</text>`).join("")
-   +[.1,1,10,100].map(s=>`<path d="M56 ${Y(s)}H616" stroke="var(--line)"/><text x="48" y="${Y(s)+4}" text-anchor="end">${s}%</text>`).join("")
-   +`<text x="616" y="358" text-anchor="end">brightness in nits</text><text x="4" y="12">size of one step</text>`
-   +`<path d="${path(EYE)}" fill="none" stroke="var(--soft)" stroke-width="2" stroke-dasharray="5 4"/><path d="${path(q)}" fill="none" stroke="var(--fg)" stroke-width="2.5"/><path d="${path(g)}" fill="none" stroke="var(--accent)" stroke-width="3"/><circle cx="${X(P)}" cy="${Y(st(P))}" r="4.5" fill="var(--accent)"/>`
-   +`<text x="${X(20)}" y="${Y(.14)}">limit of the eye</text><text x="${X(900)}" y="${Y(1.15)}" style="fill:var(--fg)">10-bit PQ</text><text x="${X(1.2)+0}" y="${Math.max(18,Y(st(1.2))-9)}" style="fill:var(--accent)">SDR, ${bits} bits</text>`;
-  const k=st(1)/pqs(1);$("limcap").textContent=`Lower is smoother. At a peak of ${nits(P)} nits, SDR’s step at 1 nit is ${st(1).toFixed(1)}%, or ${k<1.05?"no larger than":k.toFixed(1)+" times"} the step of 10-bit PQ.`};
- $("lp").oninput=f;seg("lb",v=>{bits=+v;f()},"8")}
+// banding demo: the room at night, stored as 10-bit sRGB
+{const fmt=(n,d=2)=>n.toLocaleString("en-US",{maximumSignificantDigits:d});
+const W=1200,H=800,ref=()=>clamp(+$("ref").value||200,50,2000),stretch=()=>50**($("peak").value/100);
+const left=k=>Math.floor(255*enc(1/k)+1e-9)+1;            // how many of the 256 values lie at or below this screen's white
+let base,rnd,gauss,view="all";
+const VIEWS={all:[1,0,0],desk:[2.6,.61,.44],wall:[2.6,.61,0]};
+
+const draw=()=>{const k=stretch(),R=ref(),P=k*R,n=left(k);
+ $("peakv").textContent=fmt(P)+" nits";
+ $("bandnote").textContent=k<1.01?`This is ordinary SDR on a ${fmt(R)}-nit screen.`:`The left side is stretched ${fmt(k)} times, as if SDR white were ${fmt(P)} nits.`;
+ $("v1").style.flex=n;$("v2").style.flex=256-n;$("v1").innerHTML=`${n} values<br>up to ${fmt(R)} nits`;$("v2").innerHTML=n>250?"":`${256-n} values<br>brighter`;
+ $("valnote").textContent=`How 8-bit SDR spends its 256 values when its peak is ${fmt(P)} nits.`;
+ for(const e of document.querySelectorAll(".r"))e.textContent=fmt(R);$("pqn").textContent=Math.floor(pq(R)*1023)+1;
+ $("rows").innerHTML=[1,2.5,5,10,20,50].map(q=>{const v=left(q);return`<tr><td>${fmt(q*R)}</td><td class="n">${v}</td><td class="n">${Math.log2(v).toFixed(1)} bits</td><td class="n">${fmt(q*R*dec(1/255))} nits</td></tr>`}).join("");
+ if(!base)return;
+ // for every 10-bit input: the output with and without the trip through 8 bits, in 8-bit steps of this screen
+ const a=new Float32Array(1024),b=new Float32Array(1024);for(let i=0;i<1024;i++){b[i]=i/1023*255;a[i]=k<1.01?Math.round(b[i]):255*enc(Math.min(1,k*dec(Math.round(255*enc(dec(i/1023)/k))/255)))}
+ const g=$("nightc").getContext("2d"),d=g.createImageData(W,H),o=d.data,[z,vx,vy]=VIEWS[view],split=(vx+$("split").value/100/z)*W,cam=noise==="camera",dith=noise==="dither"&&k>=1.01,
+  step=dith&&Float32Array.from({length:1024},(_,i)=>255*enc(dec(i/1023)/k)),back=dith&&Float32Array.from({length:256},(_,v)=>255*enc(Math.min(1,k*dec(v/255))));
+ for(let y=0,p=0;y<H;y++)for(let x=0;x<W;x++,p++){const l=x<split,t=l?a:b,r=rnd[p];
+  for(let c=0;c<3;c++){let i=base[p*3+c];if(cam&&i<1023)i=clamp(i+gauss[(p*3+c)%gauss.length],0,1023)|0;
+   o[p*4+c]=Math.floor((l&&dith?back[clamp(Math.round(step[i]+Math.random()-Math.random()),0,255)]:t[i])+r)}   // r hides this screen's own 8-bit steps
+  o[p*4+3]=255}
+ g.putImageData(d,0,0);
+ $("nightc").style.transform=`scale(${z}) translate(${-vx*100}%,${-vy*100}%)`;document.querySelector("#band .line").style.left=$("split").value+"%"};
+let q=0;const later=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;draw()})};
+for(const id of ["peak","ref","split"])$(id).addEventListener("input",later);
+$("zoom").onclick=e=>{const b=e.target.closest("button");if(b)pick(b.dataset.v)};
+const pick=v=>{view=v;for(const b of $("zoom").children)b.setAttribute("aria-pressed",b.dataset.v===v);later()};pick("all");let noise="none";seg("grain",v=>{noise=v;later()},"none");
+
+const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(i,0,0);ok(x.getImageData(0,0,W,H).data)};i.onerror=no;i.src=src});
+Promise.all([load("{{night_hi.webp}}"),load("{{night_lo.webp}}")]).then(([hi,lo])=>{const n=W*H;base=new Uint16Array(n*3);rnd=new Float32Array(n);gauss=new Float32Array(3*99991);
+ for(let i=0;i<n;i++){const l=lo[i*4];base[i*3]=hi[i*4]<<2|l>>4;base[i*3+1]=hi[i*4+1]<<2|l>>2&3;base[i*3+2]=hi[i*4+2]<<2|l&3;rnd[i]=Math.random()*.999}
+ for(let i=0;i<gauss.length;i++)gauss[i]=9*Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random())+.5;draw()});
+draw()}
 
 // film demo: dark street, lights up to about 250 nits
 const film=new Image();film.onload=()=>{const W=720,H=453,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(film,0,0,W,H);

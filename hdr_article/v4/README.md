@@ -2,8 +2,7 @@
 
 The article is `template.html`. `build.py` puts the pictures, videos and data into it. Run everything from this folder.
 
-    python3 build.py ../../what_is_hdr.html                  # the article
-    python3 build.py ../../what_is_hdr_banding.html banding.html   # the banding section on its own
+    python3 build.py ../../what_is_hdr.html
 
 ## Open the room in Blender
 
@@ -22,7 +21,7 @@ On a Mac, `blender` is usually `/Applications/Blender.app/Contents/MacOS/Blender
     blender -b room/room.blend -P room/render.py -- day 1920 512      # scene.exr, scene.npy, sun.json
     blender -b room/room.blend -P room/render.py -- night 1200 512    # night.exr, night.npy
     python3 images.py     # needs scene.npy, numpy, pillow and ffmpeg: all pictures and one-frame HDR videos in the article
-    python3 banding.py    # needs night.npy, numpy and pillow: the picture in the banding section
+    python3 banding.py    # needs night.npy, numpy and pillow: the night picture in the section about banding
 
 The two numbers are the width in pixels and the samples per pixel. In these EXR files, 1.0 = 1 nit.
 The renders (`.exr`, `.npy`) are large and can be made again, so they are not in the repo.
