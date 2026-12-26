@@ -5,20 +5,33 @@ The article is `template.html`. `build.py` puts the pictures, videos and data in
     python3 build.py ../../what_is_hdr.html                  # the article
     python3 build.py ../../what_is_hdr_banding.html banding.html   # the banding section on its own
 
-## Render the room again
+## Open the room in Blender
 
-`scene.py` builds the whole room in code. It also saves a .blend file, which you can open to look around. The unit is nits: 1.0 = 1 nit.
+Open `room/room.blend` in Blender 5.1 or newer. Everything is inside that one file: models, materials, the photo of the bay and the lights.
+It opens on a live render through the camera. If that is slow on your computer, choose Material Preview at the top right of the 3D view.
+
+- **Day and night** are two scenes in the same file. Switch between them at the top right of the window. They share the room, so a change to the furniture shows up in both.
+- **Walk around**: press N, open the View tab, turn on Lock Camera to View.
+- **Render**: press F12. Save as OpenEXR to keep the full range. In that file, 1.0 = 1000 nits.
+- **Look into the shadows or the sky**: change Render, Color Management, Exposure. This changes only the view, not the EXR.
+
+## Render the pictures for the article
+
 On a Mac, `blender` is usually `/Applications/Blender.app/Contents/MacOS/Blender`. The script uses the graphics card if Blender finds one.
 
-    blender -b -P scene.py -- 1600 192          # day: scene.exr, scene.npy, scene.blend, sun.json
-    blender -b -P scene.py -- 1200 128 night    # night: night.exr, night.npy, night.blend
-
-The two numbers are the width in pixels and the samples per pixel.
-Without Blender, `pip install bpy` and use `python3 scene.py ...` instead. The published pictures were made that way, with bpy 5.3.1.
-
-## Make the pictures from the renders
-
+    blender -b room/room.blend -P room/render.py -- day 1920 512      # scene.exr, scene.npy, sun.json
+    blender -b room/room.blend -P room/render.py -- night 1200 512    # night.exr, night.npy
     python3 images.py     # needs scene.npy, numpy, pillow and ffmpeg: all pictures and one-frame HDR videos in the article
     python3 banding.py    # needs night.npy, numpy and pillow: the picture in the banding section
 
-The renders (`.exr`, `.npy`, `.blend`) are large and can be made again, so they are not in the repo.
+The two numbers are the width in pixels and the samples per pixel. In these EXR files, 1.0 = 1 nit.
+The renders (`.exr`, `.npy`) are large and can be made again, so they are not in the repo.
+
+## Build room.blend from scratch
+
+You need this only to change how the file is put together.
+
+    python3 room/get_assets.py                  # downloads the models and materials, about 200 MB
+    blender -b -P room/build_room.py            # writes room/room.blend; Blender's Python needs pillow
+
+The models, materials and panoramas are from [Poly Haven](https://polyhaven.com), public domain (CC0). The room, windows, curtains, desk, monitor, lamps and lighting are built in `build_room.py`.
