@@ -6,16 +6,15 @@
 <title>HDR playground</title>
 <style>
 {{article.css}}
-main{max-width:94rem;padding-top:clamp(1.5rem,4vw,3rem)}
-h1{font-size:clamp(2rem,6vw,2.8rem);margin-bottom:.6rem}
-.intro{max-width:42rem}
-.presets{display:flex;flex-wrap:wrap;gap:.5rem;margin:1.2rem 0 .5rem}
-.presets .btn{font:.92rem/1.3 system-ui,sans-serif}
-.presets .btn[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-#hint{font:1rem/1.5 system-ui,sans-serif;max-width:52rem;min-height:3em;margin:0 0 1rem}
+main{max-width:92rem;padding-top:clamp(1.2rem,3vw,2rem)}
+h1{font-size:clamp(1.8rem,5vw,2.4rem);margin-bottom:.8rem}
+.presets{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 .7rem}
+.presets .btn,.see .ui .btn,#panel .btn{font:.92rem/1.3 system-ui,sans-serif}
+.btn[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+#hint{font:1rem/1.5 system-ui,sans-serif;max-width:52rem;margin:0 0 1rem}
 .desk{display:grid;gap:1.2rem 1.8rem;grid-template-columns:minmax(0,1fr)}
-.see{position:sticky;top:0;z-index:3;background:var(--bg);align-self:start;min-width:0}
-@media (min-width:62rem){.desk{grid-template-columns:minmax(0,1fr) 25rem}.see{padding-top:.5rem}}
+.see{min-width:0;align-self:start}
+@media (min-width:62rem){.desk{grid-template-columns:minmax(0,1fr) 25rem}.see{position:sticky;top:.5rem}#hint{min-height:3em}}
 .see .ui{margin:.6rem 0 0}
 .view{position:relative;overflow:hidden;aspect-ratio:3/2;touch-action:pan-y}
 .view canvas{position:absolute;inset:0;height:100%!important;transform-origin:0 0}
@@ -23,211 +22,214 @@ h1{font-size:clamp(2rem,6vw,2.8rem);margin-bottom:.6rem}
 .view input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
 .view:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 .stage .cap{gap:1rem;font-weight:500}.stage .cap b{color:#fff}.stage .cap span:last-child{text-align:right}
-#probe{font:.86rem/1.45 system-ui,sans-serif;color:var(--soft);margin:.5rem 0 0;min-height:2.9em;font-variant-numeric:tabular-nums}
+.stage .close{font-family:system-ui,sans-serif}
+#probe{font:.88rem/1.45 system-ui,sans-serif;color:var(--soft);margin:.5rem 0 0;min-height:2.9em;font-variant-numeric:tabular-nums}
 #probe b{color:var(--fg)}
-.legend{display:flex;flex-wrap:wrap;gap:.2rem .9rem;font:.84rem/1.5 system-ui,sans-serif;margin-top:.5rem}
-.legend i{display:inline-block;width:.8rem;height:.8rem;border-radius:2px;margin-right:.35rem;vertical-align:-.08rem;border:1px solid #8886}
-fieldset{border:0;border-top:3px solid var(--fg);margin:0 0 1.5rem;padding:.7rem 0 0;font:.94rem/1.45 system-ui,sans-serif;min-width:0}
-legend{float:left;width:100%;font-weight:650;font-size:1.02rem;margin-bottom:.5rem;padding:0}legend+*{clear:both}
-fieldset>p{color:var(--soft);font-size:.88rem;margin:.1rem 0 .6rem}
-.row{display:grid;grid-template-columns:8.6rem 1fr;gap:.1rem .8rem;align-items:center;margin-bottom:.35rem}
-.row>span{line-height:1.25}.row>div{display:flex;gap:.6rem;align-items:center;min-width:0}
-.row input[type=range]{min-width:3rem;height:2.4rem;width:100%}.row output{min-width:5.3em;text-align:right}
-.row .seg{justify-self:start;gap:0}.stage .close{font-family:system-ui,sans-serif}.row .seg button{min-height:2.4rem;padding:.35rem .7rem}
-.row small{grid-column:2;color:var(--soft);line-height:1.35;margin-bottom:.3rem}
-.sides{position:relative}.sides .seg{display:flex}.sides .seg button{flex:1}
+fieldset{border:0;border-top:3px solid var(--fg);margin:0 0 1.3rem;padding:.7rem 0 0;font:.94rem/1.45 system-ui,sans-serif;min-width:0}
+legend{float:left;width:100%;font-weight:650;font-size:1.02rem;margin-bottom:.4rem;padding:0}legend+*{clear:both}
+fieldset p{color:var(--soft);font-size:.88rem;line-height:1.4;margin:.15rem 0 .4rem}
+.one{display:flex;gap:.7rem;align-items:center;margin:.3rem 0}.one label{flex:none}.one input{flex:1;min-width:4rem}.one output{min-width:5.6em;text-align:right;font-weight:600}
+.seg button{min-height:2.4rem;padding:.35rem .8rem}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 1.4rem}
+.heads{font-weight:600;color:var(--soft);font-size:.88rem;margin-bottom:.2rem}
+.item{margin-bottom:.9rem}.item>b{font-weight:600}.item input,.item select{width:100%;margin:0}.item input{height:2.2rem}.item select{min-height:2.4rem}
+.item output{display:block;text-align:center;font-size:.88rem;margin-top:-.25rem}.item .off{visibility:hidden}
+.math{font:.82rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:color-mix(in srgb,var(--fg) 6%,transparent);border-radius:5px;padding:.45rem .6rem;margin:.35rem 0 .2rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.item .two>div>small{display:block;font:.78rem/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--soft);text-align:center}
+body:not(.dev) .dev{display:none!important}
+.note{border-left:3px solid var(--accent);padding:.1rem 0 .1rem .8rem}fieldset p.note{color:var(--fg);font-size:.92rem}
+#test{box-sizing:border-box;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:1rem;background:#000;color:#8a8c92;font:1rem/1.5 system-ui,sans-serif}
+#test[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6rem}
+#test canvas{width:min(100%,105vh);min-height:0;flex:0 1 auto;object-fit:contain}#test p{margin:0;max-width:36rem;text-align:center}#test .one{width:min(100%,44rem);flex-wrap:wrap}#test input{min-width:10rem}#test .btn{color:#a9abb1;border-color:#444;font:.95rem/1.3 system-ui,sans-serif}
 #chart{width:100%;height:auto;display:block}#chart text{font:12px system-ui,sans-serif;fill:var(--soft)}
-@media (max-width:61.99rem){.desk{display:block}.see{display:contents}.see .stage{margin:0 -1.25rem}#hint{min-height:0}#panel{margin-top:1.5rem}}
+@media (max-width:30rem){.math{font-size:.72rem}.item select{font-size:.84rem;padding-left:.45rem;padding-right:.2rem}}
+@media (max-width:61.99rem){.desk{display:block}.see{display:contents}.see .stage{margin:0 -1.25rem}#panel{margin-top:1.5rem}}
 @media (max-width:61.99rem) and (min-height:36rem){.see .stage{position:sticky;top:0;z-index:3}}
-@media (max-width:30rem){.row{grid-template-columns:7rem 1fr}.row output{min-width:4.6em}}
-.note{border-left:3px solid var(--accent);padding:.1rem 0 .1rem .8rem;font-size:.9rem}
 </style>
 </head>
 <body>
 <main>
 <h1>HDR playground</h1>
-<p class="intro">Take a picture that holds the real light of a room, squeeze it into an SDR or HDR file, and show it on a screen of your choice. Each half of the picture has its own settings. Start with a comparison, then change anything.</p>
 <div class="presets" id="presets" role="group" aria-label="Ready-made comparisons"></div>
 <p id="hint" aria-live="polite"></p>
 <div class="desk">
 <div class="see">
 <div class="stage" id="stage"><div class="cap"><span id="capL"></span><span id="capR"></span></div><div class="view" id="view"><canvas id="sdrcv" width="1200" height="800" role="img" aria-label="The room, with the left settings on one side of the line and the right settings on the other"></canvas><canvas id="hdrcv" width="1200" height="800" hidden aria-hidden="true"></canvas><span class="line"></span><input type="range" id="split" min="0" max="100" step="0.5" value="50" aria-label="Move the line between the left and right settings"></div></div>
-<p id="probe">Drag the line. Point at the picture to follow the light of one pixel.</p>
-<div class="legend" id="legend" hidden></div>
+<p id="probe"></p>
 <div class="ui"><div class="seg" id="pic" role="group" aria-label="Picture"><button data-v="day">Day</button><button data-v="night">Night</button></div>
-<div class="seg" id="zoom" role="group" aria-label="Part of the picture"><button data-v="all">Whole</button><button data-v="window">Window</button><button data-v="desk">Desk</button></div>
-<div class="seg" id="show" role="group" aria-label="What to show"><button data-v="pic">Picture</button><button data-v="lost">What is lost</button><button data-v="map">Brightness map</button></div>
-<button class="btn" data-big="stage">Fill the screen</button><button class="btn" id="link">Copy link</button></div>
+<div class="seg" id="zoom" role="group" aria-label="Part of the picture"><button data-v="all">Whole</button><button data-v="window">Window</button></div>
+<button class="btn" id="lost" aria-pressed="false">Mark lost highlights</button><button class="btn" data-big="stage">Fill the screen</button><button class="btn" id="link">Copy link</button><button class="btn" id="dev" aria-pressed="false">Developer mode</button></div>
 </div>
 <form id="panel" onsubmit="return false">
-<fieldset class="sides"><legend>Which half do you want to change?</legend><div class="seg" id="edit" role="group" aria-label="Half to change"><button type="button" data-v="0">Left</button><button type="button" data-v="1">Right</button><button type="button" data-v="2">Both</button></div></fieldset>
-<fieldset><legend>1. From light to file</legend><div id="g1"></div></fieldset>
-<fieldset><legend>2. From file to screen</legend><div id="g2"></div></fieldset>
-<fieldset><legend>3. How you see it here</legend>
-<div class="row"><span>Output</span><div class="seg" id="real" role="group" aria-label="Output"><button type="button" data-v="sim">Simulated</button><button type="button" data-v="real">Real HDR</button></div></div>
+<div class="math dev">All light is in nits, on linear BT.709 red,
+green and blue.
+L  light in the room
+x  light after exposure
+y  light sent to the screen
+P  peak: the most that y can be
+W  paper white, the peak of SDR: 203 nits,
+   or your choice in real HDR</div>
+<fieldset><legend>Screen</legend>
+<div class="seg" id="real" role="group" aria-label="Output"><button type="button" data-v="sim">Simulated</button><button type="button" data-v="real">Real HDR</button></div>
+<div class="one"><label for="peak">Peak</label><input type="range" id="peak" min="0" max="100" step="0.25"><output id="peakv"></output></div>
+<p>The brightest light the screen can show.</p>
+<button type="button" class="btn" id="measure" hidden>Find it with a test pattern</button>
+<div id="paperrow" hidden><div class="one"><label for="paper">Paper white</label><input type="range" id="paper" min="0" max="100" step="0.5"><output id="paperv"></output></div>
+<p>How bright SDR white is on the HDR screen. Raising it brightens the room and leaves less for highlights. At the peak, SDR and HDR look the same.</p></div>
 <p class="note" id="realnote" aria-live="polite" hidden></p>
-<div class="row" id="simrow"><span>Your screen’s white stands for</span><div><select id="sim" aria-label="Your screen’s white stands for"><option value="0">the brighter half’s peak</option><option value="200">200 nits</option><option value="1000">1,000 nits</option><option value="2000">2,000 nits</option><option value="4000">4,000 nits</option></select></div><small id="simnote"></small></div>
-<div class="row" id="whiterow" hidden><span>Your screen’s SDR white</span><div><input type="range" id="white" min="80" max="600" step="10" aria-label="Your screen’s SDR white in nits"><output id="whitev"></output></div><small>Browsers don’t say how bright white is, so set your best guess. It turns nits into real light.</small></div>
-<div class="row"><span>Light reflected by the screen</span><div><input type="range" id="glare" min="0" max="100" step="1" aria-label="Light reflected by the screen in nits"><output id="glarev"></output></div><small>0 is a dark room with an OLED screen. A sunny room adds tens of nits.</small></div>
+<p id="simnote"></p>
+<div class="math dev" id="m-out"></div>
+<div class="math dev" id="m-ask"></div>
+<button type="button" class="btn dev" id="ask" hidden>Ask the browser for the peak</button>
 </fieldset>
-<fieldset><legend>What happens to each brightness</legend><svg id="chart" viewBox="0 0 400 300" role="img" aria-label="Light in the scene against light on the screen, for both halves"></svg><p>The gray shape shows how much of the picture has each brightness.</p></fieldset>
+<fieldset><legend>Picture</legend>
+<div class="two heads"><span>Left half</span><span>Right half</span></div>
+<div id="rows"></div>
+</fieldset>
+<fieldset><legend>Room light in, screen light out</legend><svg id="chart" viewBox="0 0 400 270" role="img" aria-label="Light in the room against light on the screen, for both halves"></svg><p>The gray shape shows how much of the picture has each brightness.</p></fieldset>
 </form>
 </div>
 </main>
+<dialog id="test" aria-label="Test pattern for your screen’s peak"><canvas id="patcv" width="1200" height="800" role="img" aria-label="A bright block with a square inside it"></canvas><p>Set your screen to the brightness you normally use. Then raise the slider until the inner square just disappears.</p><div class="one"><input type="range" id="tpeak" min="0" max="100" step="0.25" aria-label="Brightness of the inner square"><output id="tpeakv"></output><button type="button" class="btn" id="tok">Use this peak</button><button type="button" class="btn" id="tno">Cancel</button></div></dialog>
 <script>
 "use strict";
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
-const enc=x=>x<=.0031308?12.92*x:1.055*Math.pow(x,1/2.4)-.055,dec=x=>x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4);
-const pq=n=>{const y=Math.pow(clamp(n,0,1e4)/1e4,2610/16384);return Math.pow((3424/4096+2413/128*y)/(1+2392/128*y),2523/32)};
-const unpq=e=>{const p=Math.pow(e,32/2523);return 1e4*Math.pow(Math.max(p-3424/4096,0)/(2413/128-2392/128*p),16384/2610)};
-const nits=n=>n>=9.5e8?"1 billion":n>=1e6?(n/1e6).toLocaleString("en-US",{maximumSignificantDigits:2})+" million":n.toLocaleString("en-US",{maximumSignificantDigits:2});
+const WHITE=203,pq=n=>{const y=Math.pow(clamp(n,0,1e4)/1e4,2610/16384);return Math.pow((3424/4096+2413/128*y)/(1+2392/128*y),2523/32)};
+const enc=x=>x<=.0031308?12.92*x:1.055*Math.pow(x,1/2.4)-.055;
+const num=n=>n>=9.5e8?"1 billion":n>=1e6?(n/1e6).toLocaleString("en-US",{maximumSignificantDigits:2})+" million":n.toLocaleString("en-US",{maximumSignificantDigits:n<1000&&n>=100?3:2}),exact=v=>v.toLocaleString("en-US",{maximumFractionDigits:v<10?2:v<100?1:0});
 const SUN={{sun.json}},W=1200,H=800,N=W*H;
 
 /* ---------- settings ---------- */
-// one half of the picture. Light: scene nits × 2^ev, where 200 nits in the scene (a white page) lands on the file's white
-const BASE={ev:-1.3,out:"hdr",range:"map",curve:"soft",knee:40,top:3e5,color:70,paper:200,fpeak:1000,bits:10,dither:"off",bright:200,peak:1000,fit:"map"};
-const NIGHT={ev:1.6,top:12000},SDR={out:"sdr",bits:8};
+const BASE={out:"hdr",curve:"log",ev:-1.3,knee:40,top:3e5,color:70},NIGHT={ev:1.6,top:12000},SDR={out:"sdr"};
 const PRESETS=[
- {n:"SDR or HDR",z:"all",x:30,l:SDR,r:{},t:"The shaded parts of the room match. HDR has room above white, so the sky, the sun and the sea can shine. SDR has to squeeze them in just under white."},
- {n:"SDR or HDR at night",p:"night",z:"all",x:40,l:SDR,r:{},t:"The room is dim in both. In HDR, the lamps and the moon on the water are several times brighter than paper."},
- {n:"SDR: clip or tone map",z:"all",l:{...SDR,range:"clip"},r:SDR,t:"Clipping keeps everything below white exact and throws the rest away, so the view goes blank. Tone mapping gives up some contrast to keep the view."},
- {n:"400 or 2,000-nit HDR screen",z:"all",x:30,l:{fpeak:400,peak:400},r:{fpeak:2000,peak:2000},t:"Both files are made for their screen. The room is the same on both, and only the highlights gain from the brighter screen."},
- {n:"HDR film on a dim screen",z:"window",l:{fpeak:4000,knee:10,peak:600,fit:"clip"},r:{fpeak:4000,knee:10,peak:600},t:"The file goes up to 4,000 nits and the screen stops at 600. One screen cuts off the rest, and the other squeezes it."},
- {n:"Paper white: 100 or 300 nits",z:"all",l:{paper:100},r:{paper:300},t:"The same HDR peak with two choices of paper white. The whole room gets brighter, and less space is left for highlights."},
- {n:"SDR at 2,000 nits, dithered or not",p:"night",z:"desk",sim:200,l:{...SDR,range:"clip",ev:-1.7,bright:2000},r:{...SDR,range:"clip",ev:-1.7,bright:2000,dither:"on"},t:"An 8-bit file on a very bright SDR screen, with the exposure lowered so that the room looks normal. Look at the switched-off monitor: bands on the left, a little noise on the right."},
- {n:"HDR with 8 or 10 bits",z:"window",x:62,l:{bits:8},r:{},t:"With 8 bits, the steps of an HDR file are too coarse, and faint pink and green patches show up in the sky. It is subtle in this picture. Switch the left half to 6 bits to see the same problem clearly."},
- {n:"Fade to white or keep the color",z:"window",l:{...SDR,color:0},r:{...SDR,color:100},t:"Tone mapping each color on its own makes very bright colors fade to white, as they do on film. Working on brightness alone keeps the color, which can look flat or neon."},
- {n:"One picture, six stops apart",z:"all",x:22,l:{...SDR,range:"clip",bits:0},r:{...SDR,range:"clip",bits:0,ev:-7.3},t:"The original picture at two exposures, with nothing but clipping. The view was never blank: the original holds all of it, far above white."}];
-let st={pic:"day",split:50,zoom:"all",show:"pic",real:"sim",sim:0,white:200,glare:0,s:[{},{}]},side=1,preset=0;
+ {n:"SDR or HDR",x:30,l:SDR,r:{},t:"The room is the same on both sides. Above SDR white, HDR has room for the sky, the sun and the sea. SDR has to squeeze them in below white."},
+ {n:"SDR or HDR at night",p:"night",x:40,l:SDR,r:{},t:"The room is the same on both sides. In HDR, the lamps and the moon on the water shine above white."},
+ {n:"SDR: clip or tone map",peak:WHITE,x:50,l:{...SDR,curve:"clip"},r:SDR,t:"Clipping keeps the light below white exact and loses the view. Tone mapping gives up some contrast to keep the view."},
+ {n:"HDR: clip or tone map",x:30,z:"window",l:{curve:"clip"},r:{},t:"HDR also has a limit. The sky is brighter than any screen’s limit, so clipping loses it here too."},
+ {n:"Reinhard or log",x:30,z:"window",l:{curve:"reinhard"},r:{},t:"Two ways to tone map. Reinhard darkens the room a little and pushes the sky close to the limit. The log curve leaves the shaded room alone and keeps the sky lower, so the sun still stands out."},
+ {n:"One picture, six stops apart",peak:WHITE,x:22,l:{...SDR,curve:"clip"},r:{...SDR,curve:"clip",ev:-7.3},t:"Exposure only, no tone mapping. The view was never blank. The original has all of it, far above white."},
+ {n:"Fade to white or keep the color",dev:1,peak:WHITE,x:50,z:"window",l:{...SDR,color:0},r:{...SDR,color:100},t:"The same curve, used on each channel or on brightness only."}];
+let st={pic:"day",split:50,zoom:"all",lost:false,dev:false,real:"sim",sim:1000,screen:300,paper:WHITE,s:[{},{}]},preset=0;
+try{const p=+localStorage.hdrPeak;if(p>=WHITE&&p<=1e4)st.screen=p}catch{}
+const peak=()=>st.real==="real"?st.screen:st.sim,paper=()=>st.real==="real"?Math.min(st.paper,peak()):WHITE,limit=s=>s.out==="sdr"?paper():peak();
+const CURVES={clip:"Clip",reinhard:"Tone map: Reinhard",log:"Tone map: log"},SHORT={clip:"clipped",reinhard:"Reinhard tone map",log:"log tone map"};
 
-const NICE=[10,15,20,30,40,50,60,80,100],log=(a,b)=>[v=>Math.log(v/a)/Math.log(b/a)*100,x=>{const n=a*(b/a)**(x/100),m=10**(Math.floor(Math.log10(n))-1),s=NICE.map(v=>v*m).find(v=>Math.abs(v/n-1)<(b/a)**.0026-1);return s||Math.round(n/m)*m}],lin=[v=>v,x=>+x],n_=v=>nits(v)+" nits";
-const isSdr=s=>s.out==="sdr",isMap=s=>s.range==="map";
-// key, group, label, kind, options, shown when, note
-const CONTROLS=[
- ["out",1,"File","seg",[["sdr","SDR"],["hdr","HDR"]]],
- ["ev",1,"Exposure","range",[-14,6,.1,lin,v=>(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(1)+" stops"],null,"One stop up doubles the light."],
- ["paper",1,"Paper white","range",[0,100,.5,log(50,1000),n_],s=>!isSdr(s),"How bright SDR’s white is inside the HDR file."],
- ["fpeak",1,"File’s peak","range",[0,100,.5,log(200,10000),n_],s=>!isSdr(s),"The brightest light that the maker of the file allowed."],
- ["range",1,"Light above the limit","seg",[["clip","Clip"],["map","Tone map"]]],
- ["curve",1,"How","seg",[["soft","Soft"],["reinhard","Reinhard"],["film","Film"]],isMap,s=>({soft:"Leaves dark tones alone and squeezes only what comes close to the limit.",reinhard:"A classic formula. It darkens everything a little, bright tones most.",film:"A soft limit with extra contrast: darker shadows and brighter midtones."})[s.curve]],
- ["knee",1,"Squeeze from","range",[0,95,1,lin,v=>v+"% of peak"],s=>isMap(s)&&s.curve!=="reinhard"],
- ["top",1,"Brightest light to keep","range",[0,100,.5,log(300,1e6),n_],isMap,"Light in the scene. Anything brighter than this is clipped."],
- ["color",1,"Bright colors","range",[0,100,5,lin,v=>v===0?"fade to white":v===100?"keep":v+"% kept"]],
- ["bits",1,"Bits per color","seg",[[6,"6"],[8,"8"],[10,"10"],[12,"12"],[0,"Exact"]],null,s=>isSdr(s)?"Stored with the sRGB curve.":"Stored with the PQ curve."],
- ["dither",1,"Dithering","seg",[["off","Off"],["on","On"]],s=>s.bits>0,"Noise of about one step, added before rounding. It hides bands."],
- ["bright",2,"Screen brightness","range",[0,100,.5,log(80,4000),n_],isSdr,"SDR has no brightness of its own, so your screen decides."],
- ["peak",2,"Screen’s peak","range",[0,100,.5,log(200,10000),n_],s=>!isSdr(s)],
- ["fit",2,"If the file goes higher","seg",[["clip","Clip"],["map","Tone map"]],s=>!isSdr(s),s=>s.fpeak<=s.peak*1.01?"Not needed now: the whole file fits this screen.":`The file goes up to ${nits(s.fpeak)} nits, more than this screen can show.`]];
-const cur=()=>st.s[side===2?1:side];
-for(const [k,g,label,kind,o] of CONTROLS){const d=document.createElement("div");d.className="row";d.id="r-"+k;
- d.innerHTML=`<span>${label}</span>`+(kind==="seg"?`<div class="seg" role="group" aria-label="${label}">${o.map(([v,t])=>`<button type="button" data-v="${v}">${t}</button>`).join("")}</div>`
-  :`<div><input type="range" min="${o[0]}" max="${o[1]}" step="${o[2]}" aria-label="${label}"><output></output></div>`)+"<small></small>";
- $("g"+g).append(d);
- const put=v=>{for(const i of side===2?[0,1]:[side]){if(k==="out"&&st.s[i].out!==v)st.s[i].bits=st.s[i].bits&&(v==="sdr"?8:10);st.s[i][k]=v}custom();sync();later(side)};
- if(kind==="seg")d.onclick=e=>{const b=e.target.closest("button");if(b)put(k==="bits"?+b.dataset.v:b.dataset.v)};
- else d.querySelector("input").oninput=e=>put(o[3][1](+e.target.value))}
+/* ---------- the math: room light L → x → y ---------- */
+// logarithmic: y = x up to k, then a log curve with the same slope at k that reaches H at x = w
+function logCurve(k,h,w){if(w<=h)return Object.assign(v=>Math.min(v,h),{b:0});const r=h-k,T=(w-k)/r;let a=1e-9,b=1e3;for(let i=0;i<80;i++){const c=(a+b)/2;c<Math.log1p(c*T)?a=c:b=c}
+ return Object.assign(v=>v<=k?v:v>=w?h:k+r*Math.log1p(b*(v-k)/r)/b,{b})}
+function plan(s){const h=limit(s),gain=2**s.ev*paper()/WHITE,w=s.top*gain,k=h*s.knee/100;let f=v=>Math.min(v,h);
+ if(s.curve==="reinhard"&&w>h)f=v=>v>=w?h:v*(1+v*h/(w*w))/(1+v/h);
+ else if(s.curve==="log")f=logCurve(k,h,w);
+ return{h,gain,w,k,f}}
+// each control: name, plain words, kind, options, when it has an effect, formula, live numbers for one half
+const ROWS=[
+ ["out","Range","","seg",[["sdr","SDR"],["hdr","HDR"]],null,"SDR: P = W\nHDR: P = the screen’s peak",(s,p)=>"P = "+exact(p.h)],
+ ["curve","Light above the limit","","select",Object.entries(CURVES),null,"Clip      y = min(x, P)\nReinhard  y = x·(1 + x·P/w²) / (1 + x/P)\nLog       y = x  up to k, then\n          y = k + r·ln(1 + b·(x−k)/r) / b\n          r = P − k\n          b is solved so that y(w) = P",(s,p)=>s.curve==="log"&&p.f.b?"b = "+p.f.b.toFixed(2):""],
+ ["ev","Exposure","One stop up doubles the light.","range",[-12,6,.1,v=>v,v=>v,v=>(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(1)+" stops"],null,"x = L · 2^stops · W / 203\nAt 0 stops and W = 203, the screen is as bright\nas the room, up to P.",(s,p)=>"x = L · "+num(p.gain)],
+ ["knee","Where squeezing starts","","range",[0,90,1,v=>v,v=>v,v=>v+"% of peak"],s=>s.curve==="log","k = P · percent / 100\nBelow k, y = x: nothing changes.",(s,p)=>"k = "+exact(p.k),1],
+ ["top","Brightest light with detail","","range",[0,100,.5,v=>Math.log(v/1e3)/Math.log(1e3)*100,x=>+(1e3*1e3**(x/100)).toPrecision(2),v=>num(v)+" nits"],s=>s.curve!=="clip","w = this light after exposure\ny(w) = P. Anything brighter is clipped.",(s,p)=>"w = "+num(p.w),1],
+ ["color","Color of bright light","","range",[0,100,5,v=>v,v=>v,v=>v+"%"],s=>s.curve!=="clip","A  each channel alone: R’ = y(R), and so on.\n   Bright colors fade to white.\nB  brightness only: RGB’ = RGB · y(Y) / Y,\n   Y = 0.2126 R + 0.7152 G + 0.0722 B.\n   Colors stay. If a channel passes P, gray is\n   mixed in until it fits.\nresult = A · (1 − c) + B · c",(s,p)=>"c = "+(s.color/100).toFixed(2),1]];
+for(const [k,label,plain,kind,o,,math,,dev] of ROWS){const d=document.createElement("div");d.className="item"+(dev?" dev":"");d.id="r-"+k;
+ d.innerHTML=`<b>${label}</b>${plain?`<p>${plain}</p>`:""}<div class="two">`+[0,1].map(i=>{const a=`aria-label="${label}, ${i?"right":"left"} half"`;return`<div data-i="${i}">`+(kind==="seg"?`<div class="seg" role="group" ${a}>${o.map(([v,t])=>`<button type="button" data-v="${v}">${t}</button>`).join("")}</div>`:kind==="select"?`<select ${a}>${o.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select>`:`<input type="range" min="${o[0]}" max="${o[1]}" step="${o[2]}" ${a}><output></output>`)+`<small class="dev"></small></div>`}).join("")+`</div><div class="math dev">${math}</div>`;
+ $("rows").append(d);
+ for(const c of d.querySelectorAll("[data-i]")){const i=+c.dataset.i,put=v=>{st.s[i][k]=v;custom();sync();later(i)};
+  if(kind==="seg")c.onclick=e=>{const b=e.target.closest("button");if(b){put(b.dataset.v);later(2)}};else if(kind==="select")c.firstChild.onchange=e=>put(e.target.value);else c.firstChild.oninput=e=>put(o[4](+e.target.value))}}
 const press=(el,v)=>{for(const b of el.querySelectorAll("button"))b.setAttribute("aria-pressed",b.dataset.v===String(v))};
-function sync(){const s=cur();
- for(const [k,,,kind,o,when,note] of CONTROLS){const d=$("r-"+k);d.hidden=!!when&&!when(s);const t=typeof note==="function"?note(s):note||"";d.lastChild.textContent=t;d.lastChild.hidden=!t;
-  if(kind==="seg")press(d,s[k]);else{const i=d.querySelector("input"),x=o[3][0](s[k]);if(Math.abs(i.value-x)>o[2])i.value=x;d.querySelector("output").textContent=i.ariaValueText=o[4](s[k])}}
- for(const k of ["pic","zoom","show","real"])press($(k),st[k]);press($("edit"),side);
- for(const [i,e] of [[0,$("capL")],[1,$("capR")]])e.innerHTML=describe(st.s[i],i);
- $("sim").value=st.sim;$("white").value=st.white;$("whitev").textContent=n_(st.white);$("glare").value=Math.sqrt(st.glare/100)*100;$("glarev").textContent=n_(st.glare);
- $("simrow").hidden=st.real==="real";$("whiterow").hidden=st.real!=="real";
- $("simnote").textContent=`Now ${nits(simWhite())} nits. The higher this is, the more highlights you see, and the darker the rest gets.`;
+const toPeak=x=>{const v=WHITE*(1e4/WHITE)**(x/100),s=v<500?5:v<1000?10:v<3000?50:100;return x<=0?WHITE:Math.max(WHITE,Math.round(v/s)*s)},fromPeak=v=>Math.log(v/WHITE)/Math.log(1e4/WHITE)*100,put=(id,v)=>{const x=fromPeak(v);if(Math.abs($(id).value-x)>.3)$(id).value=x;$(id+"v").textContent=$(id).ariaValueText=exact(v)+" nits"};
+function sync(){const real=st.real==="real";document.body.classList.toggle("dev",st.dev);
+ for(const [k,,,kind,o,when,,live] of ROWS)for(const i of [0,1]){const s=st.s[i],c=$("r-"+k).querySelector(`[data-i="${i}"]`),el=c.firstChild,off=!!when&&!when(s);c.classList.toggle("off",off);
+  if(kind==="seg")press(el,s[k]);else{el.disabled=off;if(kind==="select")el.value=s[k];else{const x=o[3](s[k]);if(Math.abs(el.value-x)>o[2])el.value=x;el.nextSibling.textContent=el.ariaValueText=o[5](s[k])}}
+  c.lastChild.textContent=off?"":live(s,plan(s))}
+ for(const [k,,,,,when] of ROWS)if(when)$("r-"+k).hidden=!st.s.some(when)
+ for(const k of ["pic","zoom","real"])press($(k),st[k]);$("lost").setAttribute("aria-pressed",st.lost);$("dev").setAttribute("aria-pressed",st.dev);
+ for(const [i,e] of [[0,$("capL")],[1,$("capR")]]){const s=st.s[i];e.innerHTML=`<b>${i?"Right":"Left"}:</b> ${s.out==="sdr"?"SDR":"HDR, up to "+exact(peak())+" nits"}, ${SHORT[s.curve]}`}
+ put("peak",peak());$("paperrow").hidden=!real;const pw=(paper()-80)/(Math.min(1000,peak())-80)*100;if(Math.abs($("paper").value-pw)>.6)$("paper").value=pw;$("paperv").textContent=$("paper").ariaValueText=exact(paper())+" nits";$("measure").hidden=!real;$("simnote").hidden=real;const d=Math.log2(peak()/WHITE);
+ $("simnote").textContent=d>.05?`In the simulation, your screen’s white stands for ${exact(peak())} nits. So everything looks ${num(d)} stops darker than on a real HDR screen.`:"At 203 nits, the peak is SDR white, so this is exactly what an SDR screen shows.";
+ $("m-out").textContent=(real?"canvas = sRGB(y / 203), going on above 1\nThe browser shows 1 at your current white, so\n203 nits means your white, whatever its real nits.\nIt cuts off what the screen can’t show.":`pixel = 255 · sRGB(y / ${exact(peak())}), plus noise below\none step to hide the rounding`);report();
  [...$("presets").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===preset));
- $("split").value=st.split;document.querySelector(".line").style.left=st.split+"%";
- const [z,x,y]=VIEWS[st.zoom];for(const c of [$("sdrcv"),$("hdrcv")])c.style.transform=`scale(${z}) translate(${-x*100}%,${-y*100}%)`;
- $("legend").hidden=st.show==="pic";$("legend").innerHTML=st.show==="lost"?`<span><i style="background:#ff3b30"></i>Too bright: detail is gone</span><span><i style="background:#2f7bff"></i>Too dark: rounded to black</span>`:MAP.map(m=>`<span><i style="background:rgb(${m[1]})"></i>${m[2]}</span>`).join("")}
-const describe=(s,i)=>`<b>${i?"Right":"Left"}:</b> ${isSdr(s)?"SDR":"HDR"}, ${isMap(s)?"tone mapped":"clipped"}, ${s.bits?s.bits+" bits":"no rounding"}${s.bits&&s.dither==="on"?", dithered":""}, ${nits(isSdr(s)?s.bright:s.peak)}-nit screen`;
-const simWhite=()=>st.sim||Math.max(...st.s.map(s=>isSdr(s)?s.bright:Math.min(s.peak,s.fpeak)));
-function custom(){preset=-1;$("hint").textContent="Your own comparison. Copy the link to keep it."}
-function usePreset(i){const p=PRESETS[i],b={...BASE,...(p.p==="night"?NIGHT:{})};preset=i;Object.assign(st,{pic:p.p||"day",zoom:p.z,split:p.x||50,sim:p.sim||0,glare:0,show:"pic",s:[{...b,...p.l},{...b,...p.r}]});$("hint").textContent=p.t;sync();later(2)}
+ $("split").value=st.split;const L=document.querySelector(".line");L.style.left=st.split+"%";
+ const [z,vx,vy]=VIEWS[st.zoom];for(const c of [$("sdrcv"),$("hdrcv")])c.style.transform=`scale(${z}) translate(${-vx*100}%,${-vy*100}%)`;probe()}
+function custom(){if(preset>=0){preset=-1;$("hint").textContent="Your own comparison. Copy the link to keep it."}}
+function usePreset(i){const p=PRESETS[i],b={...BASE,...(p.p==="night"?NIGHT:{})};preset=i;st.sim=p.peak||1000;Object.assign(st,{pic:p.p||"day",zoom:p.z||"all",split:p.x,lost:false,s:[{...b,...p.l},{...b,...p.r}]});$("hint").textContent=p.t;sync();later(2)}
 
-/* ---------- light to file to screen ---------- */
-const VIEWS={all:[1,0,0],window:[1.9,.09,.08],desk:[2.6,.61,.44]};
-const MAP=[[1,[24,26,34],"under 1 nit"],[10,[58,62,76],"1 to 10"],[100,[112,117,132],"10 to 100"],[200.5,[186,190,200],"100 to 200"],[500,[255,225,120],"200 to 500"],[1000.5,[255,160,50],"500 to 1,000"],[2000.5,[232,80,50],"1,000 to 2,000"],[1e9,[214,60,190],"over 2,000"]];
-// soft limit: a straight line up to k, then a log curve that starts at the same slope and reaches max at top
-function soft(k,max,top){if(top<=max)return v=>Math.min(v,max);const r=max-k,T=(top-k)/r;let a=1e-9,b=1e3;for(let i=0;i<80;i++){const c=(a+b)/2;c<Math.log1p(c*T)?a=c:b=c}
- return v=>v<=k?v:v>=top?max:k+r*Math.log1p(b*(v-k)/r)/b}
-function plan(s){const w=isSdr(s)?s.bright:s.paper,max=isSdr(s)?s.bright:s.fpeak,gain=2**s.ev*w/200,top=Math.max(s.top*gain,1e-3),k=max*s.knee/100;let t;
- if(!isMap(s))t=v=>Math.min(v,max);
- else if(s.curve==="reinhard"){const q=Math.max(top/max,1);t=v=>{v/=max;return v>=q?max:max*v*(1+v/(q*q))/(1+v)}}
- else if(s.curve==="film"){const p=.18*w,f=v=>p*(v/p)**1.25,g=soft(k,max,Math.max(f(top),max*1.001));t=v=>g(f(v))}
- else t=soft(k,max,top);
- const M=2**s.bits-1,code=isSdr(s)?f=>enc(f/max)*M:f=>pq(f)*M,uncode=isSdr(s)?c=>dec(c/M)*max:c=>unpq(c/M);
- const fit=isSdr(s)||s.fpeak<=s.peak?v=>v:s.fit==="clip"?v=>Math.min(v,s.peak):soft(s.peak*.5,s.peak,s.fpeak);
- return{gain,max,t,M,code,uncode,fit}}
-// tables indexed by the bits of a float: 1,024 entries for each doubling of light, no logarithms needed per pixel
+/* ---------- pixels ---------- */
+const VIEWS={all:[1,0,0],window:[1.9,.09,.08]};
+// tables indexed by the bits of a float: 1,024 entries for each doubling of light, so no logarithm per pixel
 const F=new Float32Array(1),I=new Int32Array(F.buffer),E0=-16,OCT=48,SH=13,OFF=(127+E0)<<10,TN=OCT<<10,GRID=Float64Array.from({length:TN},(_,i)=>2**(E0+(i>>10))*(1+((i&1023)+.5)/1024));
 const table=f=>{const t=new Float32Array(TN);for(let i=0;i<TN;i++)t[i]=f(GRID[i]);return t};
 const at=v=>{F[0]=v;const i=(I[0]>>SH)-OFF;return i<0?0:i>=TN?TN-1:i};
 const NOISE=new Float32Array(1<<20);for(let i=0;i<NOISE.length;i++)NOISE[i]=Math.random();const NM=NOISE.length-1;
-const PICS={};                                             // picture → {code: 11-bit logs, light: table of nits, hist}
-const out=[new Float32Array(N*3),new Float32Array(N*3)],lost=[new Uint8Array(N),new Uint8Array(N)];
-function render(j){const s=st.s[j],P=PICS[st.pic],p=plan(s),px=P.code,g=Float32Array.from(P.light,v=>v*p.gain),O=out[j],X=lost[j],T=table(p.t),R=table(v=>p.t(v)/v),q=s.bits>0;
- const C=q?table(p.code):table(p.fit),D=q&&Float32Array.from({length:p.M+1},(_,c)=>p.fit(p.uncode(c))),dith=q&&s.dither==="on",keep=s.color/100,max=p.max,M=p.M;let r=Math.random()*NM|0;
- // too bright: from here on, all light gives the same output. Too dark: rounds to zero
- const end=p.fit(p.t(1e12))*.997;let hi=TN-1;while(hi&&p.fit(p.t(GRID[hi]))>=end)hi--;const HI=GRID[hi],LO=q?(()=>{let i=0;while(i<TN-1&&p.code(p.t(GRID[i]))<.5)i++;return GRID[i]})():0,seen=P.floor*p.gain;
- for(let i=0,n=N*3;i<n;i+=3){const a=g[px[i]],b=g[px[i+1]],c=g[px[i+2]],l=.2126*a+.7152*b+.0722*c;
-  let k=R[at(l)],x=a*k,y=b*k,z=c*k;const m=x>y?(x>z?x:z):y>z?y:z;
-  if(m>max){const L=l*k,f=L<max?(max-L)/(m-L):0,G=L<max?L:max;x=G+(x-L)*f;y=G+(y-L)*f;z=G+(z-L)*f}                        // too colorful for the file: mix in just enough gray
-  if(keep<1){x=x*keep+T[at(a)]*(1-keep);y=y*keep+T[at(b)]*(1-keep);z=z*keep+T[at(c)]*(1-keep)}
-  x=C[at(x)];y=C[at(y)];z=C[at(z)];
-  if(q){if(dith){x+=NOISE[r++&NM]-NOISE[r++&NM];y+=NOISE[r++&NM]-NOISE[r++&NM];z+=NOISE[r++&NM]-NOISE[r++&NM]}
-   x=D[x<0?0:x>M?M:x+.5|0];y=D[y<0?0:y>M?M:y+.5|0];z=D[z<0?0:z>M?M:z+.5|0]}
-  O[i]=x;O[i+1]=y;O[i+2]=z;const h=a>b?(a>c?a:c):b>c?b:c;X[i/3]=h>HI?1:h<LO&&h>seen?2:0}}
+const PICS={},out=[new Float32Array(N*3),new Float32Array(N*3)],gone=[new Uint8Array(N),new Uint8Array(N)];
+function render(j){const s=st.s[j],P=PICS[st.pic],{h,gain,f}=plan(s),px=P.code,g=Float32Array.from(P.light,v=>v*gain),O=out[j],X=gone[j],T=table(f),R=table(v=>f(v)/v),keep=s.curve==="clip"?0:s.color/100;
+ let e=TN-1;while(e&&f(GRID[e])>=h*.997)e--;const HI=GRID[e];                 // from here on, all light gives the same output
+ for(let i=0,n=N*3;i<n;i+=3){const a=g[px[i]],b=g[px[i+1]],c=g[px[i+2]];let x=T[at(a)],y=T[at(b)],z=T[at(c)];
+  if(keep){const l=.2126*a+.7152*b+.0722*c,k=R[at(l)],Y=Math.min(h,l*k);let p=a*k,q=b*k,r=c*k;const m=p>q?(p>r?p:r):q>r?q:r;
+   if(m>h){const t=m>Y?(h-Y)/(m-Y):0;p=Y+(p-Y)*t;q=Y+(q-Y)*t;r=Y+(r-Y)*t}
+   x+=(p-x)*keep;y+=(q-y)*keep;z+=(r-z)*keep}
+  O[i]=x;O[i+1]=y;O[i+2]=z;X[i/3]=(a>b?(a>c?a:c):b>c?b:c)>HI?1:0}}
 const g2=$("sdrcv").getContext("2d"),img=g2.createImageData(W,H);let gpu=null,wide=null;
-function compose(){const real=st.real==="real"&&gpu,S=real?st.white:simWhite(),[z,vx]=VIEWS[st.zoom],cut=clamp(Math.round((vx+st.split/100/z)*W),0,W),d=img.data,E=table(v=>255*enc(Math.min(1,v/S))),add=st.glare,map=st.show==="map",miss=st.show==="lost";let r=Math.random()*NM|0;
+function compose(){const real=st.real==="real"&&gpu,S=real?WHITE:peak(),[z,vx]=VIEWS[st.zoom],cut=clamp(Math.round((vx+st.split/100/z)*W),0,W),d=img.data,E=table(v=>255*enc(Math.min(1,v/S))),G=real&&table(v=>enc(v/WHITE));let r=Math.random()*NM|0;
  if(real&&!wide)wide=new Float32Array(N*4);
- for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){const j=x<cut?0:1,o=out[j],k=i*3;let a=o[k]+add,b=o[k+1]+add,c=o[k+2]+add,flat=0;
-  if(map||miss){const l=.2126*a+.7152*b+.0722*c;flat=1;
-   if(map){let m=0;while(l>MAP[m][0])m++;[a,b,c]=MAP[m][1]}else{const f=lost[j][i];if(f===1){a=255;b=59;c=48}else if(f===2){a=47;b=123;c=255}else a=b=c=E[at(l)]*.75}}
-  const q=i*4;
-  if(real){wide[q]=flat?a/255:enc(a/S);wide[q+1]=flat?b/255:enc(b/S);wide[q+2]=flat?c/255:enc(c/S);wide[q+3]=1}
-  else{const n=flat?.5:NOISE[r++&NM];d[q]=(flat?a:E[at(a)])+n;d[q+1]=(flat?b:E[at(b)])+n;d[q+2]=(flat?c:E[at(c)])+n;d[q+3]=255}}    // n hides the 8-bit steps of this screen
- if(real)gpu(wide);else g2.putImageData(img,0,0)}
+ for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){const j=x<cut?0:1,o=out[j],k=i*3,q=i*4,red=st.lost&&gone[j][i];
+  if(real){if(red){wide[q]=1;wide[q+1]=.2;wide[q+2]=.16}else{wide[q]=G[at(o[k])];wide[q+1]=G[at(o[k+1])];wide[q+2]=G[at(o[k+2])]}wide[q+3]=1}
+  else{const n=NOISE[r++&NM];if(red){d[q]=255;d[q+1]=51;d[q+2]=41}else{d[q]=E[at(o[k])]+n-.5;d[q+1]=E[at(o[k+1])]+n-.5;d[q+2]=E[at(o[k+2])]+n-.5}d[q+3]=255}}
+ if(real)gpu(wide,0);else g2.putImageData(img,0,0)}
+// test pattern: a block far above any screen’s limit, with a square at the slider’s value. Once the slider passes the screen’s limit, both look the same
+let trial=WHITE;function pattern(){if(!gpu)return;if(!wide)wide=new Float32Array(N*4);const v=enc(trial/WHITE),m=enc(64);for(let y=0,q=0;y<H;y++)for(let x=0;x<W;x++,q+=4){const a=Math.abs(x-W/2),b=Math.abs(y-H/2);wide[q]=wide[q+1]=wide[q+2]=a<110&&b<110?v:a<260&&b<260?m:0;wide[q+3]=1}gpu(wide,1);put("tpeak",trial)}
 let dirty=[true,true],q=0;
-function later(which){if(which===2)dirty=[true,true];else if(which>=0)dirty[which]=true;if(!q)q=requestAnimationFrame(()=>{q=0;if(!PICS[st.pic])return;for(const j of [0,1])if(dirty[j]){dirty[j]=false;render(j)}compose();chart();save()})}
+function later(which){if(which===2)dirty=[true,true];else if(which>=0)dirty[which]=true;if(!q)q=requestAnimationFrame(()=>{q=0;if(!PICS[st.pic])return;for(const j of [0,1])if(dirty[j]){dirty[j]=false;render(j)}compose();chart();probe();save()})}
 
-/* ---------- chart ---------- */
-function chart(){const X=l=>44+(l+2)/8.5*346,Y=n=>262-(clamp(Math.log10(Math.max(n,1e-3)),-2,4)+2)/6*240,P=PICS[st.pic],top=Math.max(...P.hist),k=["var(--fg)","var(--accent)"];
- const line=s=>{const p=plan(s);let d="";for(let l=-2;l<=6.001;l+=.04){const f=p.t(10**l*p.gain),c=s.bits?p.fit(p.uncode(Math.round(p.code(f)))):p.fit(f);d+=(d?"L":"M")+X(l).toFixed(1)+" "+Y(c+st.glare).toFixed(1)}return d};
- $("chart").innerHTML=`<path d="M${X(-2)} 262`+P.hist.map((h,i)=>`L${X(-2+(i+.5)*.1).toFixed(1)} ${(262-h/top*110).toFixed(1)}`).join("")+`L${X(6)} 262Z" fill="var(--line)"/>`
- +[-2,0,2,4,6].map(i=>`<path d="M${X(i)} 22V262" stroke="var(--line)"/><text x="${X(i)}" y="278" text-anchor="middle">${nits(10**i)}</text>`).join("")+[-2,0,2,3,4].map(i=>`<path d="M44 ${Y(10**i)}H390" stroke="var(--line)"/><text x="40" y="${Y(10**i)+4}" text-anchor="end">${(10**i).toLocaleString("en-US")}</text>`).join("")
- +`<path d="${line(st.s[0])}" fill="none" stroke="${k[0]}" stroke-width="2.5" stroke-dasharray="7 4"/><path d="${line(st.s[1])}" fill="none" stroke="${k[1]}" stroke-width="2.5"/>`
- +`<text x="4" y="12">nits on the screen</text><text x="390" y="295" text-anchor="end">nits in the scene</text><text x="230" y="12" style="fill:${k[0]}">- - left</text><text x="300" y="12" style="fill:${k[1]}">— right</text>`}
-
-/* ---------- one pixel ---------- */
+/* ---------- chart and pixel readout ---------- */
 let last=null;
-function probe(){if(!last||!PICS[st.pic])return;const [x,y]=last,P=PICS[st.pic],i=(y*W+x)*3,[z,vx]=VIEWS[st.zoom],j=x<(vx+st.split/100/z)*W?0:1,s=st.s[j],p=plan(s),L=(a,k)=>.2126*a(k)+.7152*a(k+1)+.0722*a(k+2);
- const sun=st.pic==="day"&&Math.hypot(x+.5-SUN.x*W,y+.5-SUN.y*H)<SUN.r*W,n=sun?1e9:L(k=>P.light[P.code[k]],i),o=L(k=>out[j][k],i),c=s.bits?Math.round(clamp(p.code(p.t(n*p.gain)),0,p.M)):null;
- $("probe").innerHTML=`<b>${nits(n)} nits</b> in the scene → ${j?"right":"left"} file: ${c===null?`<b>${nits(p.t(n*p.gain))} nits</b>, not rounded`:`about value <b>${c.toLocaleString("en-US")}</b> of ${p.M.toLocaleString("en-US")}`} → <b>${nits(o+st.glare)} nits</b> on the screen.`}
-$("view").onpointermove=$("view").onpointerdown=e=>{const b=$("view").getBoundingClientRect(),[z,vx,vy]=VIEWS[st.zoom];last=[clamp(Math.floor((vx+(e.clientX-b.left)/b.width/z)*W),0,W-1),clamp(Math.floor((vy+(e.clientY-b.top)/b.height/z)*H),0,H-1)];probe()};
+function lightAt(){if(!last||!PICS[st.pic])return null;const [x,y]=last,P=PICS[st.pic],i=(y*W+x)*3,Y=(f,k)=>.2126*f(k)+.7152*f(k+1)+.0722*f(k+2);return{n:Y(k=>P.light[P.code[k]],i),o:[0,1].map(j=>Y(k=>out[j][k],i))}}
+function chart(){const h=Math.max(...st.s.map(limit)),top=h*1.12,X=l=>40+(l+1)/7*350,Y=v=>222-clamp(v/top,0,1)*200,P=PICS[st.pic],m=Math.max(...P.hist),k=["var(--fg)","var(--accent)"];
+ const line=s=>{const p=plan(s);let d="";for(let l=-1;l<=6.001;l+=.02)d+=(d?"L":"M")+X(l).toFixed(1)+" "+Y(p.f(10**l*p.gain)).toFixed(1);return d};
+ const step=[50,100,200,500,1e3,2e3,5e3].find(v=>top/v<6.5),ys=[];for(let v=0;v<=top;v+=step)ys.push(v);const c=lightAt();
+ $("chart").innerHTML=`<path d="M${X(-1)} 222`+P.hist.map((n,i)=>i<10?"":`L${X(-2+(i+.5)*.1).toFixed(1)} ${(222-n/m*90).toFixed(1)}`).join("")+`L${X(6)} 222Z" fill="var(--line)"/>`
+ +[-1,0,1,2,3,4,5,6].map(i=>`<path d="M${X(i)} 22V222" stroke="var(--line)"/>`+(i%2?"":`<text x="${X(i)}" y="238" text-anchor="${i===6?"end":"middle"}">${num(10**i)}</text>`)).join("")+ys.map(v=>`<path d="M40 ${Y(v)}H390" stroke="var(--line)"/><text x="35" y="${Y(v)+4}" text-anchor="end">${v.toLocaleString("en-US")}</text>`).join("")
+ +`<path d="M40 ${Y(paper())}H390" stroke="var(--soft)"/><text x="46" y="${Y(paper())-4}">${st.real==="real"?"Paper white":"SDR white"}, ${exact(paper())}</text>`+(h>paper()*1.15?`<path d="M40 ${Y(h)}H390" stroke="var(--soft)"/><text x="46" y="${Y(h)-4}">HDR peak, ${exact(h)}</text>`:"")
+ +`<path d="${line(st.s[0])}" fill="none" stroke="${k[0]}" stroke-width="2.5" stroke-dasharray="7 4"/><path d="${line(st.s[1])}" fill="none" stroke="${k[1]}" stroke-width="2.5"/>`
+ +(c&&c.n>.1&&c.n<=1e6?`<path d="M${X(Math.log10(c.n))} 22V222" stroke="${k[1]}" stroke-dasharray="2 3"/>`:"")
+ +`<text x="390" y="256" text-anchor="end">nits in the room</text><text x="40" y="12">nits on the screen</text><text x="262" y="12" style="fill:${k[0]}">- - left</text><text x="330" y="12" style="fill:${k[1]}">— right</text>`}
+function probe(){const c=lightAt();if(!c){$("probe").textContent="Drag the line. Point at the picture to see how bright that spot is.";return}
+ const p=st.s.map(plan);$("probe").innerHTML=st.dev?`L = <b>${num(c.n)}</b>. `+[0,1].map(j=>`${j?"Right":"Left"}: x = <b>${num(c.n*p[j].gain)}</b>, y = <b>${exact(c.o[j])}</b>, 10-bit PQ value <b>${Math.round(pq(c.o[j])*1023)}</b>`).join(". ")+".":`This spot is <b>${num(c.n)} nits</b> in the room. On the screen, it is <b>${exact(c.o[0])} nits</b> in the left version and <b>${exact(c.o[1])} nits</b> in the right.`}
+$("view").onpointermove=$("view").onpointerdown=e=>{const b=$("view").getBoundingClientRect(),[z,vx,vy]=VIEWS[st.zoom];last=[clamp(Math.floor((vx+(e.clientX-b.left)/b.width/z)*W),0,W-1),clamp(Math.floor((vy+(e.clientY-b.top)/b.height/z)*H),0,H-1)];probe();if(PICS[st.pic])chart()};
 
 /* ---------- real HDR: WebGPU can show light above SDR white ---------- */
-async function startGpu(){const a=await navigator.gpu?.requestAdapter();if(!a)return"Your browser can’t show live HDR pictures (it needs WebGPU). A recent Chrome or Edge can.";
- const dv=await a.requestDevice(),cx=$("hdrcv").getContext("webgpu");cx.configure({device:dv,format:"rgba16float",colorSpace:"srgb",toneMapping:{mode:"extended"}});
- if(cx.getConfiguration&&cx.getConfiguration()?.toneMapping?.mode!=="extended")return"Your browser has WebGPU, but can’t show HDR with it yet. A recent Chrome or Edge can.";
+async function startGpu(){const a=await navigator.gpu?.requestAdapter();if(!a)return"Your browser can’t show live HDR pictures. A recent Chrome or Edge can.";
+ const dv=await a.requestDevice(),cxs=["hdrcv","patcv"].map(id=>$(id).getContext("webgpu")),cx=cxs[0];for(const c of cxs)c.configure({device:dv,format:"rgba16float",colorSpace:"srgb",toneMapping:{mode:"extended"}});
+ if(cx.getConfiguration&&cx.getConfiguration()?.toneMapping?.mode!=="extended")return"Your browser can’t show live HDR pictures yet. A recent Chrome or Edge can.";
  const tx=dv.createTexture({size:[W,H],format:"rgba32float",usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST}),m=dv.createShaderModule({code:`@group(0) @binding(0) var t:texture_2d<f32>;
 @vertex fn v(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{return vec4f(f32(i&1u)*4.-1.,f32(i>>1u)*4.-1.,0.,1.);}
 @fragment fn f(@builtin(position) p:vec4f)->@location(0) vec4f{return textureLoad(t,vec2i(p.xy),0);}`});
  const pl=await dv.createRenderPipelineAsync({layout:"auto",vertex:{module:m},fragment:{module:m,targets:[{format:"rgba16float"}]}}),bg=dv.createBindGroup({layout:pl.getBindGroupLayout(0),entries:[{binding:0,resource:tx.createView()}]});
  dv.lost.then(()=>{gpu=null;if(st.real==="real")setReal("sim")});
- gpu=d=>{dv.queue.writeTexture({texture:tx},d,{bytesPerRow:W*16},[W,H]);const c=dv.createCommandEncoder(),r=c.beginRenderPass({colorAttachments:[{view:cx.getCurrentTexture().createView(),loadOp:"clear",storeOp:"store"}]});r.setPipeline(pl);r.setBindGroup(0,bg);r.draw(3);r.end();dv.queue.submit([c.finish()])}}
-async function setReal(v){let note="";if(v==="real"){if(!gpu)try{note=await startGpu()||""}catch(e){note="Live HDR didn’t start in this browser: "+e.message}
-  if(!gpu||note){v="sim";gpu=null}else note=(matchMedia("(dynamic-range: high)").matches?"This is real light now. Set “Screen’s peak” to your own screen’s peak.":"Your browser reports no HDR screen, so everything above white will be cut off.")+" On a Mac or a phone, highlights need spare brightness: turn the brightness down to about half."}
- st.real=v;$("hdrcv").hidden=v!=="real";$("realnote").hidden=!note;$("realnote").textContent=note;sync();later(-1)}
+ gpu=(d,n)=>{dv.queue.writeTexture({texture:tx},d,{bytesPerRow:W*16},[W,H]);const c=dv.createCommandEncoder(),r=c.beginRenderPass({colorAttachments:[{view:cxs[n].getCurrentTexture().createView(),loadOp:"clear",storeOp:"store"}]});r.setPipeline(pl);r.setBindGroup(0,bg);r.draw(3);r.end();dv.queue.submit([c.finish()])}}
+const mq=q=>matchMedia(q).matches,hdrScreen=()=>mq("(dynamic-range: high)"),known=()=>{try{return!!localStorage.hdrPeak}catch{return false}},keep=v=>{st.screen=v;try{localStorage.hdrPeak=v}catch{}};
+function realNote(){const n=$("realnote");if(st.real!=="real")return;n.hidden=false;n.textContent=!hdrScreen()?"Your browser reports no HDR screen, so nothing can be brighter than SDR white here. Simulated will look better.":st.screen<230?"Your screen has almost no room above SDR white now. Lower its brightness and run the test pattern again.":known()?"Run the test pattern again when you change your screen’s brightness, because that changes the peak.":`Your browser doesn’t say how bright your screen gets, so ${exact(st.screen)} nits is a guess. Use the test pattern, or bright parts may be cut off.`}
+async function setReal(v,quiet){let bad="";if(v==="real"&&!gpu){try{bad=await startGpu()||""}catch(e){bad="Live HDR didn’t start in this browser: "+e.message}if(bad){gpu=null;v="sim"}}
+ st.real=v;$("hdrcv").hidden=v!=="real";$("realnote").hidden=quiet||!bad;$("realnote").textContent=bad;realNote();sync();later(2)}
+$("peak").oninput=e=>{const v=toPeak(+e.target.value);if(st.real==="real"){keep(v);realNote()}else st.sim=v;sync();later(2)};
+$("paper").oninput=e=>{const v=80+e.target.value/100*(Math.min(1000,peak())-80);st.paper=Math.abs(v-WHITE)<4?WHITE:+e.target.value>=100?Math.min(1000,peak()):Math.round(v/5)*5;sync();later(2)};
+$("measure").onclick=()=>{trial=WHITE;$("test").showModal();pattern();$("tpeak").focus()};
+$("tpeak").oninput=e=>{trial=toPeak(+e.target.value);requestAnimationFrame(pattern)};
+$("tok").onclick=()=>{keep(trial);$("test").close();realNote();sync();later(2)};$("tno").onclick=()=>$("test").close();
+// what the browser says about the screen. The exact headroom is in a draft standard: ScreenDetailed.hdrHeadroom, in stops above SDR white
+let told=null;const canAsk=()=>"getScreenDetails"in window&&typeof ScreenDetailed==="function"&&"hdrHeadroom"in ScreenDetailed.prototype;
+function report(){$("ask").hidden=!canAsk();$("m-ask").textContent="Your browser reports:\n"+[["dynamic-range",hdrScreen()?"high":"standard"],["video-dynamic-range",mq("(video-dynamic-range: high)")?"high":"standard"],["color-gamut",mq("(color-gamut: rec2020)")?"rec2020":mq("(color-gamut: p3)")?"p3":"srgb"],["hdrHeadroom",told!==null?(typeof told==="number"?told.toFixed(2)+" stops = "+exact(WHITE*2**told)+" nits":told):canAsk()?"available, not asked yet":"not available"]].map(([k,v])=>k.padEnd(20)+v).join("\n")}
+$("ask").onclick=async()=>{try{const d=await getScreenDetails(),read=()=>{const v=d.currentScreen.hdrHeadroom;if(typeof v!=="number"){told="no value";return report()}told=v;keep(clamp(Math.round(WHITE*2**v),WHITE,1e4));realNote();sync();later(2)};read();d.oncurrentscreenchange=read;d.currentScreen.onhdrheadroomchange=read}catch(e){told="refused ("+e.name+")";report()}};
 
 /* ---------- wiring ---------- */
-PRESETS.forEach((p,i)=>{const b=document.createElement("button");b.className="btn";b.textContent=p.n;b.onclick=()=>usePreset(i);$("presets").append(b)});
+PRESETS.forEach((p,i)=>{const b=document.createElement("button");b.className="btn"+(p.dev?" dev":"");b.textContent=p.n;b.onclick=()=>usePreset(i);$("presets").append(b)});
 const on=(id,f)=>$(id).onclick=e=>{const b=e.target.closest("button");if(b)f(b.dataset.v)};
-on("edit",v=>{side=+v;sync()});on("zoom",v=>{st.zoom=v;sync();later(-1)});on("show",v=>{st.show=v;sync();later(-1)});on("real",setReal);
-on("pic",v=>{if(v===st.pic)return;const n=v==="night";for(const s of st.s){s.ev=Math.round((s.ev+(n?1:-1)*(NIGHT.ev-BASE.ev))*10)/10;if(s.top===(n?BASE:NIGHT).top)s.top=(n?NIGHT:BASE).top}st.pic=v;custom();sync();later(2)});
+on("zoom",v=>{st.zoom=v;sync();later(-1)});on("real",v=>setReal(v));
+$("lost").onclick=()=>{st.lost=!st.lost;sync();later(-1)};$("dev").onclick=()=>{st.dev=!st.dev;sync();later(-1)};
+on("pic",v=>{if(v===st.pic)return;const n=v==="night";for(const s of st.s){s.ev=Math.round((s.ev+(n?1:-1)*(NIGHT.ev-BASE.ev))*10)/10;s.top=(n?NIGHT:BASE).top}st.pic=v;custom();sync();later(2)});
 $("split").oninput=e=>{st.split=+e.target.value;document.querySelector(".line").style.left=st.split+"%";later(-1)};
-$("sim").onchange=e=>{st.sim=+e.target.value;sync();later(-1)};$("white").oninput=e=>{st.white=+e.target.value;sync();later(-1)};$("glare").oninput=e=>{st.glare=Math.round((e.target.value/100)**2*1000)/10;sync();later(-1)};
-let tid;function save(){clearTimeout(tid);tid=setTimeout(()=>{try{history.replaceState(null,"",preset===0&&st.split===PRESETS[0].x&&st.real==="sim"?location.pathname+location.search:"#"+encodeURIComponent(JSON.stringify({...st,real:"sim",preset})))}catch{}},400)}
-$("link").onclick=async()=>{clearTimeout(tid);const u=location.href.split("#")[0]+"#"+encodeURIComponent(JSON.stringify({...st,real:"sim",preset}));let ok=true;try{await navigator.clipboard.writeText(u)}catch{ok=false;location.hash=u.split("#")[1]}$("link").textContent=ok?"Copied":"It’s in the address bar";setTimeout(()=>$("link").textContent="Copy link",2000)};
+const url=()=>location.href.split("#")[0]+"#"+encodeURIComponent(JSON.stringify({pic:st.pic,split:st.split,zoom:st.zoom,lost:st.lost,dev:st.dev,sim:st.sim,paper:st.paper,s:st.s,preset}));
+let tid;function save(){clearTimeout(tid);tid=setTimeout(()=>{try{history.replaceState(null,"",url())}catch{}},400)}
+$("link").onclick=async()=>{clearTimeout(tid);let ok=true;try{await navigator.clipboard.writeText(url())}catch{ok=false;history.replaceState(null,"",url())}$("link").textContent=ok?"Copied":"It’s in the address bar";setTimeout(()=>$("link").textContent="Copy link",2000)};
 for(const b of document.querySelectorAll("[data-big]"))b.onclick=()=>{const s=$(b.dataset.big),x=document.createElement("button");x.className="btn close";x.textContent="Close";
  const off=()=>{s.classList.remove("big");x.remove();document.body.style.overflow="";removeEventListener("keydown",esc);if(document.fullscreenElement)document.exitFullscreen();b.focus()},esc=e=>{if(e.key==="Escape")off()};
  x.onclick=off;addEventListener("keydown",esc);s.append(x);s.classList.add("big");document.body.style.overflow="hidden";x.focus({preventScroll:true});document.documentElement.requestFullscreen?.().catch(()=>{})};
@@ -238,11 +240,13 @@ const add=(name,lo,stops,a,b)=>Promise.all([load(a),load(b)]).then(([h,l])=>{con
  for(let i=0,j=0;i<N*4;i+=4,j+=3)for(let c=0;c<3;c++)code[j+c]=h[i+c]<<3|l[i+c];
  if(name==="day"){light[2047]=1e9;const R=SUN.r*W;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const p=(y*W+x)*3,s=Math.hypot(x+.5-SUN.x*W,y+.5-SUN.y*H)<R;for(let c=0;c<3;c++)code[p+c]=s?2047:Math.min(2046,code[p+c])}}      // the disc of the sun
  for(let i=0;i<N*3;i+=3){const n=.2126*light[code[i]]+.7152*light[code[i+1]]+.0722*light[code[i+2]],b=Math.floor((Math.log10(Math.max(n,.01))+2)*10);if(b>0&&b<80)hist[b]++}
- PICS[name]={code,light,hist,floor:light[1]*1.01};later(2)});
+ PICS[name]={code,light,hist};later(2)});
 let from=null;try{from=JSON.parse(decodeURIComponent(location.hash.slice(1)))}catch{}
-if(from&&Array.isArray(from.s)&&from.s.length===2){const pick=(o,d)=>Object.fromEntries(Object.keys(d).map(k=>[k,typeof o?.[k]===typeof d[k]?o[k]:d[k]])),s=from.s.map(x=>pick(x,BASE));st={...pick(from,st),s,real:"sim"};if(!VIEWS[st.zoom])st.zoom="all";if(st.pic!=="night")st.pic="day";
- preset=Number.isInteger(from.preset)&&PRESETS[from.preset]?from.preset:-1;if(preset<0)custom();else $("hint").textContent=PRESETS[preset].t;sync()}else usePreset(0);
+usePreset(0);
+if(from&&Array.isArray(from.s)&&from.s.length===2){const pick=(o,d)=>Object.fromEntries(Object.keys(d).map(k=>[k,typeof o?.[k]===typeof d[k]?o[k]:d[k]])),s=from.s.map(x=>{const v=pick(x,BASE);if(!CURVES[v.curve])v.curve="log";v.out=v.out==="sdr"?"sdr":"hdr";for(const [k,,,kind,o] of ROWS)if(kind==="range")v[k]=clamp(v[k],o[4](o[0]),o[4](o[1]));return v});
+ st={...pick(from,st),s,real:"sim",screen:st.screen};st.sim=clamp(st.sim<WHITE?1000:st.sim,WHITE,1e4);st.paper=clamp(st.paper,80,1000);if(!VIEWS[st.zoom])st.zoom="all";if(st.pic!=="night")st.pic="day";preset=0;if(PRESETS[from.preset]){preset=from.preset;$("hint").textContent=PRESETS[preset].t}else custom();sync()}
 add("day",-4,24,"{{play_day_hi.webp}}","{{play_day_lo.webp}}");add("night",-9,23,"{{play_night_hi.webp}}","{{play_night_lo.webp}}");
+if(hdrScreen())setReal("real",true);
 matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>later(-1));
 </script>
 </body>
