@@ -12,7 +12,7 @@ The playground shows real HDR as videos of one frame, which it makes in the page
 Measured on Windows 11 with SDR white at 480 nits: videos came out within 1% of the nits in the file, from 50 to 10,000. A WebGPU canvas and a PQ PNG came out 2.36 times too bright.
 
 - `encoder/onevideo.c` turns nits into one 10-bit AV1 frame with [libaom](https://aomedia.googlesource.com/aom/) (BSD license, see `encoder/LICENSE.libaom` and `encoder/PATENTS.libaom`).
-- `encoder/worker.js` puts the frame into an MP4 file. The file states the brightest light in the picture, so a browser that tone maps leaves it alone if the screen can show it.
+- `encoder/worker.js` puts the frame into an MP4 file. The file states the brightest light in the picture, so a browser that tone maps leaves it alone if the screen can show it. On Windows the file always states 203 nits, because Chrome there tone maps some videos and not others, which flickers.
 - `sh encoder/build.sh` builds `encoder.js` and `encoder.wasm.gz` again. It needs Emscripten.
 
 Where AV1 videos don't play, the playground uses WebGPU. Add `?hdr=webgpu` to the address to test that.

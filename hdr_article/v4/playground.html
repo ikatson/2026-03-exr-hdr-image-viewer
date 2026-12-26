@@ -143,7 +143,7 @@ function sync(){const real=st.real==="real";box.classList.toggle("dev",st.dev);
  for(const [i,e] of [[0,$("capL")],[1,$("capR")]]){const s=st.s[i];e.innerHTML=`<b>${i?"Right":"Left"}:</b> ${s.out==="sdr"?"SDR":"HDR, up to "+exact(peak())+" nits"}, ${SHORT[s.curve]}`}
  put("peak",peak());$("paperrow").hidden=!real;const pw=(paper()-80)/(Math.min(1000,peak())-80)*100;if(Math.abs($("paper").value-pw)>.6)$("paper").value=pw;$("paperv").textContent=$("paper").ariaValueText=exact(paper())+" nits";$("measure").hidden=!real;$("simnote").hidden=real;const d=Math.log2(peak()/WHITE);
  $("simnote").textContent=d>.05?`In the simulation, your screen’s white stands for ${exact(peak())} nits. So everything looks ${num(d)} stops darker than on a real HDR screen.`:"At 203 nits, the peak is SDR white, so this is exactly what an SDR screen shows.";
- $("m-out").textContent=(real?(via==="video"?"picture = PQ(y), as an AV1 video of one frame,\n10 bits, BT.2020. It states "+exact(Math.max(...st.s.map(limit)))+" nits as its\nbrightest light.":"canvas = sRGB(y / 203), going on above 1\nIt cuts off what the screen can’t show.")+(WINDOWS&&via==="video"?"\nWindows shows these as real nits.":"\n203 nits means your current white, whatever its\nreal nits."):`pixel = 255 · sRGB(y / ${exact(peak())}), plus noise below\none step to hide the rounding`);report();
+ $("m-out").textContent=(real?(via==="video"?"picture = PQ(y), as an AV1 video of one frame,\n10 bits, BT.2020. It states "+exact(stated(Math.max(...st.s.map(limit))))+" nits as its\nbrightest light. "+(WINDOWS?"That stops the browser from\ntone mapping it.":"The browser tone maps it only if\nthe screen can’t go that high."):"canvas = sRGB(y / 203), going on above 1\nIt cuts off what the screen can’t show.")+(WINDOWS&&via==="video"?"\nThese are real nits on Windows.":"\n203 nits means your current white, whatever its\nreal nits."):`pixel = 255 · sRGB(y / ${exact(peak())}), plus noise below\none step to hide the rounding`);report();
  [...$("presets").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===preset));
  $("split").value=st.split;const L=box.querySelector(".line");L.style.left=st.split+"%";
  const [z,vx,vy]=VIEWS[st.zoom];for(const c of [$("sdrcv"),$("hdrcv")])c.style.transform=`scale(${z}) translate(${-vx*100}%,${-vy*100}%)`;probe()}
@@ -173,10 +173,13 @@ function compose(){if(st.real==="real"&&via==="video")return pictures();const re
   else{const n=NOISE[r++&NM];if(red){d[q]=255;d[q+1]=51;d[q+2]=41}else{d[q]=E[at(o[k])]+n-.5;d[q+1]=E[at(o[k+1])]+n-.5;d[q+2]=E[at(o[k+2])]+n-.5}d[q+3]=255}}
  if(real)gpu(wide,0);else g2.putImageData(img,0,0)}
 // Real HDR as videos of one frame, made here. On Windows, browsers scale HDR pictures and canvases with the system’s SDR brightness, but not videos
+// The file states its brightest light, and browsers tone map if that is more than the screen can show. On Windows, Chrome does this only for some videos, so pictures would
+// flicker as they change places. Stating no more than 203 nits there turns it off, and the light goes to the screen as it is
+const stated=max=>WINDOWS?Math.min(max,WHITE):max;
 const jobs=new Map;let worker=null,job=0;
 async function film(w,h,light,max,quality){if(!worker){const b64=await(await fetch("data:application/gzip;base64,"+$("wasm").textContent.trim())).blob(),wasm=await new Response(b64.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
   if(!worker){worker=new Worker(URL.createObjectURL(new Blob([$("worker").textContent],{type:"text/javascript"})));worker.onmessage=({data:d})=>{const [ok,no]=jobs.get(d.id);jobs.delete(d.id);d.error?no(Error(d.error)):ok(new Blob([d.file],{type:"video/mp4"}))};worker.onerror=e=>{for(const [,no] of jobs.values())no(Error(e.message||"the encoder didn’t start"));jobs.clear()};worker.wasm=wasm}}
- const id=++job,wasm=worker.wasm;worker.wasm=null;return new Promise((ok,no)=>{jobs.set(id,[ok,no]);worker.postMessage({id,wasm,w,h,light,max,quality},[light.buffer,...wasm?[wasm]:[]])})}
+ const id=++job,wasm=worker.wasm;worker.wasm=null;return new Promise((ok,no)=>{jobs.set(id,[ok,no]);worker.postMessage({id,wasm,w,h,light,max:stated(max),quality},[light.buffer,...wasm?[wasm]:[]])})}
 // a video shows its first frame only once it plays. So the new video starts under the old one, then they change places
 async function show(box,blob){const [now,next]=[...box.children].sort((a,b)=>b.style.zIndex-a.style.zIndex),old=next.src,drawn=new Promise(ok=>next.requestVideoFrameCallback?next.requestVideoFrameCallback(ok):next.onloadeddata=ok);
  next.src=URL.createObjectURL(blob);if(old)URL.revokeObjectURL(old);await next.play().catch(e=>{if(e.name!=="AbortError")throw e});await Promise.race([drawn,new Promise(ok=>setTimeout(ok,300))]);next.style.zIndex=1;now.style.zIndex=0}
@@ -189,8 +192,8 @@ const makePicture=latest(async()=>{const {top,x0,y0,w:w1,h:h1,cut,key}=scene(),d
 // while a slider moves, the picture is half as sharp and four times as fast
 function pictures(){const {key}=scene();if(made===key+",1")return;const go=()=>makePicture().catch(failed);draft=!!made;go();clearTimeout(rest);rest=setTimeout(()=>{draft=false;go()},300)}
 addEventListener("pointerup",()=>{if(blocked)later(-1)});
-// test pattern: a block far above any screen’s limit, with a square at the slider’s value on top. They are two videos and each states its own brightest light.
-// So it doesn’t matter if the screen cuts bright light off or the browser tone maps it: once the slider passes the limit, both are as bright as the screen gets
+// test pattern: a block far above any screen’s limit, with a square at the slider’s value on top. They are two videos, because a browser that tone maps
+// does it to each video on its own. So the square disappears at the limit both when the screen cuts bright light off and when the browser tone maps it
 let trial=WHITE,block=null;const flat=(nits)=>film(320,192,new Float32Array(320*192*3).fill(nits),nits,8),makePattern=latest(async()=>{const v=trial;if(!block){block=await flat(1e4);await show($("block"),block)}await show($("square"),await flat(v))});
 function pattern(){put("tpeak",trial);if(via==="video")return makePattern().catch(failed);if(!gpu)return;if(!wide)wide=new Float32Array(N*4);const v=enc(trial/WHITE),m=enc(64);for(let y=0,q=0;y<H;y++)for(let x=0;x<W;x++,q+=4){const a=Math.abs(x-W/2),b=Math.abs(y-H/2);wide[q]=wide[q+1]=wide[q+2]=a<110&&b<110?v:a<260&&b<260?m:0;wide[q+3]=1}gpu(wide,1)}
 let dirty=[true,true],q=0;
