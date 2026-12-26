@@ -389,7 +389,7 @@ document.onfullscreenchange=()=>{if(!document.fullscreenElement)document.querySe
 
 // comparison, real videos and the test square
 {const w=document.querySelector(".wipe"),r=w.querySelector("input");r.oninput=()=>w.style.setProperty("--x",r.value+"%");
- const mq=matchMedia("(dynamic-range: high)"),mv=matchMedia("(video-dynamic-range: high)"),vids=[...document.querySelectorAll("video")];let broken=false;
+ const mq=matchMedia("(dynamic-range: high)"),mv=matchMedia("(video-dynamic-range: high)"),vids=[...document.querySelectorAll("video:not(#pg video)")];let broken=false;
  // a one-frame video shows its frame once it has been played
  const play=()=>Promise.all(vids.map(v=>v.play())).then(()=>{$("play").hidden=true},e=>{if(e.name==="NotAllowedError")$("play").hidden=false});
  const set=seg("mode",v=>{$("real").hidden=v!=="real";$("sim").hidden=v!=="sim";
