@@ -1,9 +1,15 @@
-"""Render the article's room with Blender (pip install bpy). Output: scene.npy, linear light, 1.0 = 1 nit, and sun.json.
-Usage: blender -b -P scene.py -- [width] [samples]     or, with "pip install bpy": python3 scene.py [width] [samples]"""
+"""Render the article's room with Blender. Linear light, BT.709 primaries, 1.0 = 1 nit.
+
+    blender -b -P scene.py -- 1600 192            the room by day    -> scene.exr, scene.npy, scene.blend, sun.json
+    blender -b -P scene.py -- 1200 128 night      the room at night  -> night.exr, night.npy, night.blend
+
+The numbers are width and samples per pixel. Without Blender, "pip install bpy" and then "python3 scene.py 1600 192".
+Everything is built in this file, except for the picture on the monitor (screen.png, drawn by screen.py)."""
 import bpy, math, sys, random, os
 import numpy as np
 from mathutils import Vector
-args = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [a for a in sys.argv[1:] if a.isdigit()]
+args = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:]
+NIGHT = 'night' in args; args = [a for a in args if a.isdigit()]
 W, SPP = (list(map(int, args))+[1600, 512][len(args):])[:2]
 HERE = os.path.dirname(os.path.abspath(__file__))
 K = 1000.                                   # one Blender radiance unit = 1000 nits
@@ -54,7 +60,7 @@ def grid(f, nu, nv, m, solid=0, smooth=True):
     if solid: o.modifiers.new('s', 'SOLIDIFY').thickness = solid
     return o
 
-wall = noise_mix(mat('wall', rough=.9), (.80, .79, .76), (.84, .83, .80), 3, bump=.05)
+wall = mat('wall', (.82, .81, .78), .9) if NIGHT else noise_mix(mat('wall', rough=.9), (.80, .79, .76), (.84, .83, .80), 3, bump=.05)
 trim = mat('trim', (.82, .82, .80), .35)
 frame = mat('frame', (.05, .05, .055), .4)
 black = mat('black', (.012, .012, .014), .35)
@@ -117,7 +123,7 @@ def rbox(p, q, m, bv=.004):
 MW, MH = .74, .43; mz = .90
 rbox((-MW/2-.012, 0, mz-.016), (MW/2+.012, .035, mz+MH+.012), black, .006); rbox((-.035, .03, .78), (.035, .055, mz+.2), black); rbox((-.13, -.07, .75), (.13, .13, .762), black, .005)
 sm = mat('screen', (.01, .01, .01), .35); N, L = sm.node_tree.nodes, sm.node_tree.links; tx = N.new('ShaderNodeTexImage'); tx.image = bpy.data.images.load(os.path.join(HERE, 'screen.png'))
-L.new(tx.outputs[0], N['Principled BSDF'].inputs['Emission Color']); N['Principled BSDF'].inputs['Emission Strength'].default_value = 200/K
+L.new(tx.outputs[0], N['Principled BSDF'].inputs['Emission Color']); N['Principled BSDF'].inputs['Emission Strength'].default_value = 0 if NIGHT else 200/K      # the monitor is off at night
 o = grid(lambda u, v: R(-MW/2+MW*u, -.001, mz+MH*v), 1, 1, sm, smooth=False); uv = o.data.uv_layers.new()
 for i, c in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))): uv.data[i].uv = c
 rbox((-.24, -.33, .75), (.2, -.2, .766), mat('kb', (.55, .55, .56), .5), .004)
@@ -129,6 +135,9 @@ def lathe(prof, c, m, n=64):
 cer = mat('mug', (.62, .10, .06), .22)
 lathe([(0, .004), (.034, 0), (.040, .01), (.041, .09), (.038, .092), (.036, .088), (.035, .02), (0, .015)], (1.05, 1.0, .75), cer)
 bpy.ops.mesh.primitive_torus_add(location=(1.005, 1.0, .797), rotation=(math.pi/2, 0, 0), major_radius=.025, minor_radius=.006); add(bpy.context.object, cer, 0, True)
+if NIGHT:                                                # a glass globe lamp, 10,000 nits, about as much light as a 60-watt bulb
+    cyl((.98, 1.28, .75), (.98, 1.28, .765), .06, steel); cyl((.98, 1.28, .76), (.98, 1.28, 1.02), .008, steel)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32, radius=.05, location=(.98, 1.28, 1.06)); add(bpy.context.object, mat('globe', (.8, .8, .8), .3, Emission_Color=(1.12, .98, .80, 1), Emission_Strength=10000/K), 0, True)
 z = .75
 for (w, dd, h, c, r) in ((.24, .17, .028, (.05, .12, .2), .1), (.22, .16, .02, (.7, .6, .42), -.12), (.2, .145, .024, (.5, .12, .08), .22)):
     box((2.24-w/2, 1.2-dd/2, z), (2.24+w/2, 1.2+dd/2, z+h), mat('bk', c, .6), .002, r); z += h
@@ -173,7 +182,7 @@ box((1.36, 1.565, 1.72), (1.96, 1.598, 2.52), black, .003); pic = noise_mix(mat(
 
 # --- light: sun lamp (67,000 lux, so the disc is about 1 billion nits) and a clear, slightly hazy sky with thin cloud
 sd = bpy.data.lights.new('sun', 'SUN'); so = bpy.data.objects.new('sun', sd); S.collection.objects.link(so)
-sd.energy = 67000/K; sd.angle = math.radians(.53); sd.color = (1.10, .985, .82); so.rotation_euler = SUN.to_track_quat('Z', 'Y').to_euler()
+sd.energy = (.2 if NIGHT else 67000)/K; sd.angle = math.radians(.53); sd.color = (1.10, .985, .82); so.rotation_euler = SUN.to_track_quat('Z', 'Y').to_euler()
 wd_ = bpy.data.worlds.new('w'); S.world = wd_; wd_.use_nodes = True; N, L = wd_.node_tree.nodes, wd_.node_tree.links; bg = N['Background']
 def math_(op, a, b=None, clamp=False):
     n = N.new('ShaderNodeMath'); n.operation = op; n.use_clamp = clamp
@@ -199,7 +208,10 @@ def mixc(kind, a, b, f):
         else: L.new(v, n.inputs[i])
     return n.outputs[2]
 c = mixc('MIX', ramp.outputs[0], (17., 16.4, 15.4), math_('MULTIPLY', cloud, .75)); c = mixc('ADD', c, (1.05, .98, .86), glow)
-L.new(c, bg.inputs[0]); bg.inputs[1].default_value = 1.
+if NIGHT:                                                # just after dusk: 3 nits at the horizon, 0.3 overhead, a soft glow around the moon
+    e[0].color = (2.3, 2.6, 3.5, 1); e[1].position = .75; e[1].color = (.12, .20, .42, 1); e[2].position = .3; e[2].color = (.75, 1.0, 1.55, 1)
+    c = mixc('ADD', ramp.outputs[0], (1., .97, .9), math_('MULTIPLY', math_('EXPONENT', math_('MULTIPLY', ang, -9.)), 1.6))
+L.new(c, bg.inputs[0]); bg.inputs[1].default_value = 1/K if NIGHT else 1.
 
 # --- camera and render
 cd = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cd); S.collection.objects.link(co); S.camera = co
@@ -219,12 +231,16 @@ print('render device:', cy_.device, flush=True)
 S.render.resolution_x = W; S.render.resolution_y = W*2//3
 # save through a buffer, scale to nits, and draw the sun's disc at its true brightness
 im_ = S.render.image_settings; im_.file_format = 'OPEN_EXR'; im_.color_depth = '32'; S.render.filepath = '/tmp/raw.exr'
+bpy.ops.file.pack_all(); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, 'night.blend' if NIGHT else 'scene.blend'))   # to look around in Blender
 bpy.ops.render.render(write_still=True)
 i = bpy.data.images.load('/tmp/raw.exr'); i.colorspace_settings.name = 'Non-Color'; w, h = i.size
 px = np.empty(w*h*4, np.float32); i.pixels.foreach_get(px); px = px.reshape(h, w, 4)[::-1, :, :3]*K
 f = .5/math.tan(cd.angle/2); d = SUN; sx = (.5+f*d.x/d.y)*w; sy = h/2-(f*d.z/d.y-cd.shift_y)*w
 yy, xx = np.mgrid[0:h, 0:w]; rad = f*w*math.radians(.265)
 m = np.clip(rad-np.hypot(xx+.5-sx, yy+.5-sy)+.5, 0, 1)[..., None]
-px = px*(1-m)+np.array([1.10, .985, .82], np.float32)*1.0e9*m
-open(os.path.join(HERE, 'sun.json'), 'w').write('{"x":%.5f,"y":%.5f,"r":%.6f}' % (sx/w, sy/h, rad/w))
-np.save(os.path.join(HERE, 'scene.npy'), px.astype(np.float32)); print('sun at', sx, sy, 'radius', rad, 'size', w, h)
+px = px*(1-m)+np.array([1.10, .985, .82], np.float32)*(3000. if NIGHT else 1.0e9)*m
+name = os.path.join(HERE, 'night' if NIGHT else 'scene'); np.save(name+'.npy', px.astype(np.float32))
+if not NIGHT: open(os.path.join(HERE, 'sun.json'), 'w').write('{"x":%.5f,"y":%.5f,"r":%.6f}' % (sx/w, sy/h, rad/w))
+o = bpy.data.images.new('out', w, h, float_buffer=True); o.colorspace_settings.name = 'Non-Color'
+o.pixels.foreach_set(np.dstack([px, np.ones((h, w))])[::-1].astype(np.float32).ravel()); o.filepath_raw = name+'.exr'; o.file_format = 'OPEN_EXR'; o.save()
+print('wrote', name+'.exr', w, h)
