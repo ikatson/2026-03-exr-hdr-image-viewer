@@ -9,6 +9,7 @@ mod picker;
 mod platform;
 mod renderer;
 mod stats;
+mod texture;
 mod text_overlay;
 
 #[derive(Parser, Debug, Clone)]
