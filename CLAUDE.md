@@ -1,11 +1,12 @@
-# HDR article and HDR image viewer
+# HDR toolbox
 
-Two projects share this repo:
+Igor's tools for working with HDR, understanding it, and writing about it:
 
 1. **The article "What is HDR?"**, one self-contained HTML page with a playground. Its sources are in `hdr_article/v4/`. This is the active part.
-2. **exhdr**, a small Rust viewer for HDR images on macOS and Windows. It is in `src/`.
+2. **The Rust tools** in `src/`: `hdrview` shows pictures and raw files on macOS and Windows, and `toexr` converts them to linear EXR.
+3. **The article "From photons to nits"** in `photons_to_nits/`, about merging raw photos. It may become a part of the first article later.
 
-They share no code. The repo is public, and GitHub Pages publishes `main` within about a minute of each push:
+The articles and the tools share no code. The repo is public, and GitHub Pages publishes `main` within about a minute of each push:
 <https://ikatson.github.io/2026-03-exr-hdr-image-viewer/>
 
 ## Files
@@ -15,7 +16,10 @@ They share no code. The repo is public, and GitHub Pages publishes `main` within
 | `what_is_hdr.html` | The built article. **Never edit it by hand**: change the sources and build it. |
 | `index.html`, `.nojekyll` | For GitHub Pages. `index.html` redirects to the article and keeps `?…` and `#…`. |
 | `hdr_article/v4/` | Sources of the article. Its `README.md` has every step to make the pictures and the room again. |
-| `src/`, `Cargo.toml` | The viewer. |
+| `photons_to_nits/` | The second article, at `/photons_to_nits/` on the site. Edit `index.html` by hand. The page plays the videos and falls back to the `.avif` pictures. |
+| `src/`, `Cargo.toml` | The Rust tools. |
+| `README.md` | For visitors: what is here and how to use the programs. |
+| `NOTES.md` | How merging and ProRAW work, what we measured, and how to check a change. |
 | `what_is_hdr.md` | Igor's own notes, the start of the article. Don't edit. |
 
 `images/` and `target/` are ignored by git. Old branches (`windows`, `yuv`, `hdr-article`, `fix/viewer-correctness`) are already in `main`.
@@ -82,20 +86,38 @@ Only a real HDR screen shows if the result looks right. On Windows, a screen cap
 - What the article argues: HDR is mostly about bright highlights. It stores more light than SDR, but not all of it. SDR has no fixed maximum, so "SDR is 100 nits" is a convention of grading rooms. 203 nits (BT.2408) is only a convention too, and 10,000 is only the end of the PQ scale. Range and bit depth belong together. PQ's exact nits take the brightness control away from the viewer. Paper white is a key idea. Many movies are dark because their makers choose so, which makes HDR nearly useless for them. Games have no such intent and show HDR best.
 - In the playground, hide controls that do nothing, and keep exact math in Developer mode.
 
-## The viewer (exhdr)
+## The Rust tools
 
-    cargo run --release -- picture.exr
+    cargo run --release -- picture.exr                # hdrview
+    cargo run --release --bin toexr -- IMG_9205.CR2
     cargo test
 
-It builds only for macOS and Windows. On Linux, type-check both (run `rustup target add` for them first):
+One package: a library (`src/lib.rs`) and two programs in `src/bin/`. Both programs open files through `input::load`, so a raw file looks the same in the viewer as its converted EXR.
+
+| Path in `src/` | What it does |
+|---|---|
+| `input.rs` | Decides how to read each file, and expands wildcards |
+| `picture.rs` | Ordinary pictures (EXR, PNG, JPEG, ...) |
+| `raw/` | Camera raw with a Bayer mosaic: `mod.rs` has the steps from file to picture, in order |
+| `proraw/` | Apple ProRAW: `dng.rs` and `ljpeg.rs` read the file, `mod.rs` does the color |
+| `image.rs` | `LinearImage`, the picture type that everything uses: linear light, Rec.709 |
+| `matrix.rs` | 3×3 color matrices |
+| `exr_file.rs` | Writes EXR |
+| `bin/toexr.rs` | The converter's command line |
+| `bin/hdrview/` | The viewer |
+
+### The viewer (hdrview)
+
+It builds only for macOS and Windows. `toexr` also builds on Linux. On Linux, type-check the viewer for both (run `rustup target add` for them first):
 
     cargo check --target aarch64-apple-darwin
     cargo check --target x86_64-pc-windows-msvc
 
-| File in `src/` | What it does |
+| File in `src/bin/hdrview/` | What it does |
 |---|---|
 | `main.rs` | Command line and event loop |
-| `app.rs` | Window, keys, frame loop, and loading the picture (`open_image`, `open_yuv`) |
+| `app.rs` | Window, keys and frame loop |
+| `picture.rs` | Opens the files, and uploads the picture to the graphics card |
 | `renderer.rs`, `r_to_rgb.wgsl` | The main pass: fit the picture, black level, exposure, tone mapping. The curves are in the shader. |
 | `texture.rs` | Uploads each color channel, with smaller copies made in linear light |
 | `picker.rs`, `pick_rgb.wgsl` | Reads the pixel under the mouse, before and after tone mapping |
