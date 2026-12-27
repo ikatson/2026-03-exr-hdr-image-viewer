@@ -56,7 +56,7 @@ Learned by measuring. Don't undo it without measuring again.
 - **The peak test is two videos** on top of each other, each with its own stated peak. With both squares in one video, tone mapping hides the inner one, or it disappears at the wrong place.
 - **A video shows its first frame only after `play()`.** Battery savers can refuse it (`NotAllowedError`). `AbortError` is normal here, because one frame ends at once.
 - **`(video-dynamic-range: high)` can be false where HDR video works.** Use `(dynamic-range: high)`. No browser says by default how bright the screen gets.
-- 203 nits means real nits on Windows. On Macs and phones it means the current SDR white, whatever its real nits.
+- 203 nits means real nits on Windows. On Macs and phones it means the current SDR white, whatever its real nits. So the playground has an "SDR peak" slider for real HDR, and boxes to match it by eye with the page's own white. It moves only the limit of an SDR half, not its exposure.
 
 ### Testing the page
 

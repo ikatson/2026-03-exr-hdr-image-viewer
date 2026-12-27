@@ -37,8 +37,10 @@
  .film{position:absolute;inset:0;overflow:hidden;isolation:isolate}.film video{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
  #pg-patfilm{position:relative;width:min(100%,105vh);aspect-ratio:3/2;min-height:0;flex:0 1 auto}#pg-block{inset:17.5% 28.4%}#pg-square{inset:36% 40.8%}
  #pg-test canvas{width:min(100%,105vh);min-height:0;flex:0 1 auto;object-fit:contain}#pg-test p{margin:0;max-width:36rem;text-align:center}#pg-test .one{width:min(100%,44rem);flex-wrap:wrap}#pg-test input{min-width:10rem}#pg-test .btn{color:#a9abb1;border-color:#444;font:.95rem/1.3 system-ui,sans-serif}
+ #pg-boxes{display:grid;grid-template-columns:1fr 1fr 1fr;margin-bottom:.5rem;text-align:center;font:500 .75rem/1.25 system-ui,sans-serif;color:#a9abb1}#pg-boxes[hidden]{display:none}
+ #pg-boxes>div{position:relative;inset:auto;height:3rem;margin-left:-1px}#pg-boxes>.white{background:#fff;margin:0}#pg-boxes>span{padding:.3rem .2rem 0}
  #pg-chart{width:100%;height:auto;display:block}#pg-chart text{font:12px system-ui,sans-serif;fill:var(--soft)}
- @media (max-width:30rem){.math{font-size:.72rem}.item .seg button{padding:.35rem .55rem}}
+ @media (max-width:30rem){#pg-boxes>div{height:2rem}.math{font-size:.72rem}.item .seg button{padding:.35rem .55rem}}
  @media (max-width:61.99rem){.desk{display:block}.see{display:contents}.see .stage:not(.big){margin:0 -1.25rem}#pg-panel{margin-top:1.5rem}}
  @media (max-width:61.99rem) and (min-height:36rem){.see .stage:not(.big){position:sticky;top:0;z-index:3}}
 }
@@ -48,7 +50,7 @@
 <p id="pg-hint" aria-live="polite"></p>
 <div class="desk">
 <div class="see">
-<div class="stage" id="pg-stage"><div class="cap"><span id="pg-capL"></span><span id="pg-capR"></span></div><div class="view" id="pg-view"><canvas id="pg-sdrcv" width="1200" height="800" role="img" aria-label="The room, with the left settings on one side of the line and the right settings on the other"></canvas><canvas id="pg-hdrcv" width="1200" height="800" hidden aria-hidden="true"></canvas><div id="pg-film" class="film" hidden aria-hidden="true"><video muted playsinline></video><video muted playsinline></video></div><span class="line"></span><input type="range" id="pg-split" min="0" max="100" step="0.5" value="50" aria-label="Move the line between the left and right settings"></div></div>
+<div class="stage" id="pg-stage"><div id="pg-boxes" hidden><div class="white"></div><div class="film" id="pg-boxsdr"><video muted playsinline></video><video muted playsinline></video></div><div class="film" id="pg-boxhdr"><video muted playsinline></video><video muted playsinline></video></div><span>Your SDR white</span><span id="pg-lsdr"></span><span id="pg-lhdr"></span></div><div class="cap"><span id="pg-capL"></span><span id="pg-capR"></span></div><div class="view" id="pg-view"><canvas id="pg-sdrcv" width="1200" height="800" role="img" aria-label="The room, with the left settings on one side of the line and the right settings on the other"></canvas><canvas id="pg-hdrcv" width="1200" height="800" hidden aria-hidden="true"></canvas><div id="pg-film" class="film" hidden aria-hidden="true"><video muted playsinline></video><video muted playsinline></video></div><span class="line"></span><input type="range" id="pg-split" min="0" max="100" step="0.5" value="50" aria-label="Move the line between the left and right settings"></div></div>
 <p id="pg-probe"></p>
 <div class="ui"><div class="seg" id="pg-pic" role="group" aria-label="Picture"><button data-v="day">Day</button><button data-v="night">Night</button></div>
 <div class="seg" id="pg-zoom" role="group" aria-label="Part of the picture"><button data-v="all">Whole</button><button data-v="window">Window</button></div>
@@ -61,13 +63,15 @@ L  light in the room
 x  light after exposure
 y  light sent to the screen
 P  peak: the most that y can be
-   SDR: 203 nits, a convention for SDR white
-   HDR: the screen’s peak</div>
+   SDR: the SDR peak, 203 nits in the simulation
+   HDR: the HDR peak</div>
 <fieldset><legend>Screen</legend>
 <div class="seg" id="pg-real" role="group" aria-label="Output"><button type="button" data-v="sim">Simulated</button><button type="button" data-v="real">Real HDR</button></div>
-<div class="one"><label for="pg-peak">Peak</label><input type="range" id="pg-peak" min="0" max="100" step="0.25"><output id="pg-peakv"></output></div>
+<div class="one"><label for="pg-peak" id="pg-peakl"></label><input type="range" id="pg-peak" min="0" max="100" step="0.25"><output id="pg-peakv"></output></div>
 <p>The brightest light the screen can show.</p>
 <button type="button" class="btn" id="pg-measure" hidden>Find it with a test pattern</button>
+<div id="pg-sdrrow" hidden><div class="one"><label for="pg-sdr">SDR peak</label><input type="range" id="pg-sdr" min="0" max="100" step="0.1"><output id="pg-sdrv"></output></div>
+<p id="pg-sdrnote"></p></div>
 <p class="note" id="pg-realnote" aria-live="polite" hidden></p>
 <p id="pg-simnote"></p>
 <div class="math dev" id="pg-m-out"></div>
@@ -105,9 +109,10 @@ const PRESETS=[
  {n:"SDR: clip or tone map",peak:WHITE,x:50,l:{...SDR,curve:"clip"},r:SDR,t:"Clipping keeps the light below white exact and loses the view. Tone mapping darkens the room a little to keep the view."},
  {n:"HDR: clip or tone map",x:30,z:"window",l:{curve:"clip"},r:{},t:"HDR also has a limit. Much of the sky is brighter than this screen’s peak, so clipping loses it here too."}];
 const halves=p=>[{...BASE,...p.l},{...BASE,...p.r}];
-let st={pic:"day",split:50,zoom:"all",lost:false,dev:false,real:"sim",sim:1000,screen:300,ev:EV.day,s:[{},{}]},preset=0;
-try{const p=+localStorage.hdrPeakNits;if(p>=WHITE&&p<=1e4)st.screen=p}catch{}
-const peak=()=>st.real==="real"?st.screen:st.sim,limit=s=>s.out==="sdr"?WHITE:peak();
+let via="";let st={pic:"day",split:50,zoom:"all",lost:false,dev:false,real:"sim",sim:1000,screen:300,sdr:WHITE,ev:EV.day,s:[{},{}]},preset=0;
+try{const p=+localStorage.hdrPeakNits;if(p>=WHITE&&p<=1e4)st.screen=p;const w=+localStorage.hdrSdrPeakNits;if(w>=80&&w<=1e3)st.sdr=w}catch{}
+// The SDR peak is a choice only in the HDR video: on Windows, its nits are real nits, but the system decides how bright SDR white is. A WebGPU canvas is measured against SDR white, so there it is 203
+const peak=()=>st.real==="real"?st.screen:st.sim,sdrPeak=()=>st.real==="real"&&via==="video"?Math.min(st.sdr,peak()):WHITE,limit=s=>s.out==="sdr"?sdrPeak():peak();
 const CURVES={clip:"Clip",reinhard:"Tone map"},SHORT={clip:"clipped",reinhard:"tone mapped"};
 
 /* ---------- the math: room light L → x → y ---------- */
@@ -116,20 +121,24 @@ function plan(s){const h=limit(s),gain=2**st.ev;return{h,gain,f:s.curve==="clip"
 const M1=[.4122214708,.5363325363,.0514459929,.2119034982,.6806995451,.1073969566,.0883024619,.2817188376,.6299787005];
 // what each half can choose: name, options, formula, live numbers
 const ROWS=[
- ["out","Range",[["sdr","SDR"],["hdr","HDR"]],"SDR: P = 203\nHDR: P = the screen’s peak",(s,p)=>"P = "+exact(p.h)],
+ ["out","Range",[["sdr","SDR"],["hdr","HDR"]],"SDR: P = SDR peak\nHDR: P = HDR peak",(s,p)=>"P = "+exact(p.h)],
  ["curve","Light above the limit",Object.entries(CURVES),"Clip      y = min(x, P)\nTone map  y = x / (1 + x/P)\nThis is Reinhard’s curve. It gets close to P but never reaches it.\n\nBoth curves work on red, green and blue one by one, and that shifts hues. So Tone map puts back the hue that x had, measured in Oklab. Lightness and chroma stay as the curve left them, but if a color doesn’t fit the screen, its chroma goes down.",()=>""]];
 for(const [k,label,o,math] of ROWS){const d=document.createElement("div");d.className="item";d.id="pg-r-"+k;
  d.innerHTML=`<b>${label}</b><div class="two">`+[0,1].map(i=>`<div data-i="${i}"><div class="seg" role="group" aria-label="${label}, ${i?"right":"left"} half">${o.map(([v,t])=>`<button type="button" data-v="${v}">${t}</button>`).join("")}</div><small class="dev"></small></div>`).join("")+`</div><div class="math dev">${math}</div>`;
  $("rows").append(d);
  for(const c of d.querySelectorAll("[data-i]"))c.onclick=e=>{const b=e.target.closest("button"),i=+c.dataset.i;if(b){st.s[i][k]=b.dataset.v;custom();sync();later(i)}}}
 const press=(el,v)=>{for(const b of el.querySelectorAll("button"))b.setAttribute("aria-pressed",b.dataset.v===String(v))};
-const toPeak=x=>{const v=WHITE*(1e4/WHITE)**(x/100),s=v<500?5:v<1000?10:v<3000?50:100;return x<=0?WHITE:Math.max(WHITE,Math.round(v/s)*s)},fromPeak=v=>Math.log(v/WHITE)/Math.log(1e4/WHITE)*100,put=(id,v)=>{const x=fromPeak(v);if(Math.abs($(id).value-x)>.3)$(id).value=x;$(id+"v").textContent=$(id).ariaValueText=exact(v)+" nits"};
+const toPeak=x=>{const v=WHITE*(1e4/WHITE)**(x/100),s=v<500?5:v<1000?10:v<3000?50:100;return x<=0?WHITE:Math.max(WHITE,Math.round(v/s)*s)},fromPeak=v=>Math.log(v/WHITE)/Math.log(1e4/WHITE)*100,put=(id,v,from=fromPeak)=>{const x=from(v);if(Math.abs($(id).value-x)>.3)$(id).value=x;$(id+"v").textContent=$(id).ariaValueText=exact(v)+" nits"};
+// the SDR peak goes from 80 to 1,000 nits, but never above the HDR peak
+const sdrTop=()=>Math.min(1e3,peak()),toSdr=x=>{const v=Math.round(80*(sdrTop()/80)**(x/100));return Math.abs(v-WHITE)<2?WHITE:v},fromSdr=v=>Math.log(v/80)/Math.log(sdrTop()/80)*100;
 function sync(){const real=st.real==="real";box.classList.toggle("dev",st.dev);
  for(const [k,,,,live] of ROWS)for(const i of [0,1]){const s=st.s[i],c=$("r-"+k).querySelector(`[data-i="${i}"]`);press(c.firstChild,s[k]);c.lastChild.textContent=live(s,plan(s))}
  if(Math.abs($("ev").value-st.ev)>.01)$("ev").value=st.ev;$("evv").textContent=$("ev").ariaValueText=(st.ev>0?"+":st.ev<0?"−":"")+Math.abs(st.ev).toFixed(1)+" stops";$("m-ev").textContent=`x = L · 2^stops = L · ${num(2**st.ev)}\nAt 0 stops, the screen is as bright as the room, if nothing is squeezed or clipped.`;
  for(const k of ["pic","zoom","real"])press($(k),st[k]);$("lost").setAttribute("aria-pressed",st.lost);$("dev").setAttribute("aria-pressed",st.dev);
  for(const [i,e] of [[0,$("capL")],[1,$("capR")]]){const s=st.s[i];e.innerHTML=`<b>${i?"Right":"Left"}:</b> ${s.out==="sdr"?"SDR":"HDR, up to "+exact(peak())+" nits"}, ${SHORT[s.curve]}`}
- put("peak",peak());$("measure").hidden=!real;$("simnote").hidden=real;const d=Math.log2(peak()/WHITE);
+ put("peak",peak());$("peakl").textContent=real?"HDR peak":"Peak";const film=real&&via==="video";$("boxes").hidden=!film;$("sdrrow").hidden=!film||st.s.every(s=>s.out==="hdr");put("sdr",sdrPeak(),fromSdr);$("lsdr").textContent=`SDR peak, ${exact(sdrPeak())} nits`;$("lhdr").textContent=`HDR peak, ${exact(peak())} nits`;
+ $("sdrnote").textContent="Move it until the first two boxes above the picture look the same. Then the SDR half is as bright as real SDR on this screen."+(WINDOWS?" Do this again when you change the SDR brightness in Windows.":"");
+ $("measure").hidden=!real;$("simnote").hidden=real;const d=Math.log2(peak()/WHITE);
  $("simnote").textContent=d>.05?`In the simulation, your screen’s white stands for ${exact(peak())} nits. So everything looks ${num(d)} stops darker than on a real HDR screen.`:"At 203 nits, the peak is SDR white, so this is exactly what an SDR screen shows.";
  $("m-out").textContent=(real?(via==="video"?"picture = PQ(y), as an AV1 video of one frame, 10 bits, BT.2020. It states "+exact(stated(Math.max(...st.s.map(limit))))+" nits as its brightest light. "+(WINDOWS?"That stops the browser from tone mapping it.":"The browser tone maps it only if the screen can’t go that high."):"canvas = sRGB(y / 203), going on above 1\nIt cuts off what the screen can’t show.")+(WINDOWS&&via==="video"?"\nThese are real nits on Windows.":"\n203 nits means your current white, whatever its real nits."):`pixel = 255 · sRGB(y / ${exact(peak())}), plus noise below one step to hide the rounding`);report();
  [...$("presets").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===preset));
@@ -159,8 +168,8 @@ function render(j){version[j]++;const s=st.s[j],P=PICS[st.pic],{h,gain,f}=plan(s
     if(x<=h&&y<=h&&z<=h&&x>=0&&y>=0&&z>=0){if(!k)break;lo=C}else hi=C;C=k<10?(lo+hi)/2:lo}                                    // does it fit the screen? If not, find the most chroma that does
    x=x<0?0:x>h?h:x;y=y<0?0:y>h?h:y;z=z<0?0:z>h?h:z}
   O[i]=x;O[i+1]=y;O[i+2]=z;X[i/3]=(a>b?(a>c?a:c):b>c?b:c)>HI?1:0}}
-const g2=$("sdrcv").getContext("2d"),img=g2.createImageData(W,H);let gpu=null,wide=null,via="";      // via: how real HDR gets to the screen, "video" or "WebGPU"
-function compose(){if(st.real==="real"&&via==="video")return pictures();const real=st.real==="real"&&gpu,S=real?WHITE:peak(),[z,vx]=VIEWS[st.zoom],cut=clamp(Math.round((vx+st.split/100/z)*W),0,W),d=img.data,E=table(v=>255*enc(Math.min(1,v/S))),G=real&&table(v=>enc(v/WHITE));let r=Math.random()*NM|0;
+const g2=$("sdrcv").getContext("2d"),img=g2.createImageData(W,H);let gpu=null,wide=null;      // via: how real HDR gets to the screen, "video" or "WebGPU"
+function compose(){if(st.real==="real"&&via==="video"){boxes();return pictures()}const real=st.real==="real"&&gpu,S=real?WHITE:peak(),[z,vx]=VIEWS[st.zoom],cut=clamp(Math.round((vx+st.split/100/z)*W),0,W),d=img.data,E=table(v=>255*enc(Math.min(1,v/S))),G=real&&table(v=>enc(v/WHITE));let r=Math.random()*NM|0;
  if(real&&!wide)wide=new Float32Array(N*4);
  for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){const j=x<cut?0:1,o=out[j],k=i*3,q=i*4,red=st.lost&&gone[j][i];
   if(real){if(red){wide[q]=1;wide[q+1]=.2;wide[q+2]=.16}else{wide[q]=G[at(o[k])];wide[q+1]=G[at(o[k+1])];wide[q+2]=G[at(o[k+2])]}wide[q+3]=1}
@@ -190,6 +199,9 @@ addEventListener("pointerup",()=>{if(blocked)later(-1)});
 // does it to each video on its own. So the square disappears at the limit both when the screen cuts bright light off and when the browser tone maps it
 let trial=WHITE,block=null;const flat=(nits)=>film(320,192,new Float32Array(320*192*3).fill(nits),nits,8),makePattern=latest(async()=>{const v=trial;if(!block){block=await flat(1e4);await show($("block"),block)}await show($("square"),await flat(v))});
 function pattern(){put("tpeak",trial);if(via==="video")return makePattern().catch(failed);if(!gpu)return;if(!wide)wide=new Float32Array(N*4);const v=enc(trial/WHITE),m=enc(64);for(let y=0,q=0;y<H;y++)for(let x=0;x<W;x++,q+=4){const a=Math.abs(x-W/2),b=Math.abs(y-H/2);wide[q]=wide[q+1]=wide[q+2]=a<110&&b<110?v:a<260&&b<260?m:0;wide[q+3]=1}gpu(wide,1)}
+// the boxes above the picture: the page’s own white, then a flat video at each peak, to compare by eye
+const shown={},boxOf=(id,nits)=>latest(async()=>{const v=nits();if(shown[id]===v)return;await show($(id),await flat(v));if(!blocked)shown[id]=v}),boxSdr=boxOf("boxsdr",sdrPeak),boxHdr=boxOf("boxhdr",peak);
+function boxes(){boxSdr().catch(failed);boxHdr().catch(failed)}
 let dirty=[true,true],q=0;
 function later(which){if(which===2)dirty=[true,true];else if(which>=0)dirty[which]=true;if(!q)q=requestAnimationFrame(()=>{q=0;if(!PICS[st.pic])return;for(const j of [0,1])if(dirty[j]){dirty[j]=false;render(j)}compose();chart();probe()})}
 
@@ -201,7 +213,7 @@ function chart(){const h=Math.max(...st.s.map(limit)),top=h*1.12,X=l=>40+(l+1)/7
  const step=[50,100,200,500,1e3,2e3,5e3].find(v=>top/v<6.5),ys=[];for(let v=0;v<=top;v+=step)ys.push(v);const c=lightAt();
  $("chart").innerHTML=`<path d="M${X(-1)} 222`+P.hist.map((n,i)=>i<10?"":`L${X(-2+(i+.5)*.1).toFixed(1)} ${(222-n/m*90).toFixed(1)}`).join("")+`L${X(6)} 222Z" fill="var(--line)"/>`
  +[-1,0,1,2,3,4,5,6].map(i=>`<path d="M${X(i)} 22V222" stroke="var(--line)"/>`+(i%2?"":`<text x="${X(i)}" y="238" text-anchor="${i===6?"end":"middle"}">${num(10**i)}</text>`)).join("")+ys.map(v=>`<path d="M40 ${Y(v)}H390" stroke="var(--line)"/><text x="35" y="${Y(v)+4}" text-anchor="end">${v.toLocaleString("en-US")}</text>`).join("")
- +`<path d="M40 ${Y(WHITE)}H390" stroke="var(--soft)"/><text x="46" y="${Y(WHITE)-4}">SDR white, 203</text>`+(h>WHITE*1.15?`<path d="M40 ${Y(h)}H390" stroke="var(--soft)"/><text x="46" y="${Y(h)-4}">HDR peak, ${exact(h)}</text>`:"")
+ +`<path d="M40 ${Y(sdrPeak())}H390" stroke="var(--soft)"/><text x="46" y="${Y(sdrPeak())-4}">SDR peak, ${exact(sdrPeak())}</text>`+(h>sdrPeak()*1.15?`<path d="M40 ${Y(h)}H390" stroke="var(--soft)"/><text x="46" y="${Y(h)-4}">HDR peak, ${exact(h)}</text>`:"")
  +`<path d="${line(st.s[0])}" fill="none" stroke="${k[0]}" stroke-width="2.5" stroke-dasharray="7 4"/><path d="${line(st.s[1])}" fill="none" stroke="${k[1]}" stroke-width="2.5"/>`
  +(c&&c.n>.1&&c.n<=1e6?`<path d="M${X(Math.log10(c.n))} 22V222" stroke="${k[1]}" stroke-dasharray="2 3"/>`:"")
  +`<text x="390" y="256" text-anchor="end">nits in the room</text><text x="40" y="12">nits on the screen</text><text x="262" y="12" style="fill:${k[0]}">- - left</text><text x="330" y="12" style="fill:${k[1]}">— right</text>`}
@@ -225,6 +237,7 @@ let why="";const force=new URLSearchParams(location.search).get("hdr"),AV1='vide
 async function setReal(v){if(v==="real"&&!via){if(force==="webgpu"||!$("film").firstChild.canPlayType(AV1)){noVideo=true;why||="no AV1 video"}if(!noVideo)via="video";else{let no="";try{no=gpu?"":await startGpu()||""}catch(e){no=e.message}if(no){gpu=null;why+=", "+no;v="sim"}else via="WebGPU"}}
  const film=v==="real"&&via==="video";st.real=v;made="";$("film").hidden=!film;$("hdrcv").hidden=v!=="real"||film;$("patfilm").hidden=!film;$("patcv").hidden=film;if(v!=="real")$("realnote").hidden=true;realNote();sync();later(2)}
 $("peak").oninput=e=>{const v=toPeak(+e.target.value);if(st.real==="real"){keep(v);realNote()}else st.sim=v;sync();later(2)};
+$("sdr").oninput=e=>{st.sdr=toSdr(+e.target.value);try{localStorage.hdrSdrPeakNits=st.sdr}catch{}sync();later(2)};
 $("ev").oninput=e=>{st.ev=+e.target.value;custom();sync();later(2)};
 $("measure").onclick=()=>{trial=WHITE;$("test").showModal();pattern();$("tpeak").focus()};
 $("tpeak").oninput=e=>{trial=toPeak(+e.target.value);requestAnimationFrame(pattern)};
@@ -260,7 +273,7 @@ let from=null;try{from=JSON.parse(decodeURIComponent(location.hash.slice(1)))}ca
 usePreset(0);
 if(from&&Array.isArray(from.s)&&from.s.length===2){const pick=(o,d)=>Object.fromEntries(Object.keys(d).map(k=>[k,typeof o?.[k]===typeof d[k]?o[k]:d[k]])),s=from.s.map(x=>{const v=pick(x,BASE);if(!CURVES[v.curve])v.curve=BASE.curve;v.out=v.out==="sdr"?"sdr":"hdr";return v});
  const [e0,e1]=from.s.map(x=>x?.ev),old=typeof e0==="number";      // older links have an exposure for each half: take the left one
- st={...pick(from,st),s,real:"sim",screen:st.screen};st.sim=clamp(st.sim<WHITE?1000:st.sim,WHITE,1e4);if(old)st.ev=e0;st.ev=clamp(st.ev,-12,6);if(!VIEWS[st.zoom])st.zoom="all";if(st.pic!=="night")st.pic="day";preset=old&&e0!==e1?-1:PRESETS.findIndex(p=>(p.p||"day")===st.pic&&EV[st.pic]===st.ev&&JSON.stringify(halves(p))===JSON.stringify(s));$("hint").textContent=preset<0?OWN:PRESETS[preset].t;sync();box.scrollIntoView()}
+ st={...pick(from,st),s,real:"sim",screen:st.screen,sdr:st.sdr};st.sim=clamp(st.sim<WHITE?1000:st.sim,WHITE,1e4);if(old)st.ev=e0;st.ev=clamp(st.ev,-12,6);if(!VIEWS[st.zoom])st.zoom="all";if(st.pic!=="night")st.pic="day";preset=old&&e0!==e1?-1:PRESETS.findIndex(p=>(p.p||"day")===st.pic&&EV[st.pic]===st.ev&&JSON.stringify(halves(p))===JSON.stringify(s));$("hint").textContent=preset<0?OWN:PRESETS[preset].t;sync();box.scrollIntoView()}
 // unpack the pictures only when the reader gets close
 new IntersectionObserver((e,o)=>{if(!e.some(x=>x.isIntersecting))return;o.disconnect();
  add("day",-4,24,"{{play_day_hi.webp}}","{{play_day_lo.webp}}");add("night",-9,23,"{{play_night_hi.webp}}","{{play_night_lo.webp}}");
