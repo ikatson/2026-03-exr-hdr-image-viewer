@@ -1,0 +1,220 @@
+<!-- The engine: every picture of the room, real HDR, and the setup of the screen. build.py puts it at the top of template.html. The data it needs is at the end of the page. -->
+<style>
+.view{position:relative;overflow:hidden;aspect-ratio:3/2;touch-action:pan-y;background:#000}
+.view canvas{position:absolute;inset:0;width:100%;height:100%!important;transform-origin:0 0}
+.view .line{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff8;pointer-events:none}
+.view input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.view:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.film{position:absolute;inset:0;overflow:hidden;isolation:isolate}.film video{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;flex-wrap:wrap;gap:.3rem .7rem;align-items:center;justify-content:center;padding:.35rem .7rem calc(.35rem + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);font:.88rem/1.35 system-ui,sans-serif}
+#bar .seg button,#bar .btn{padding:.3rem .7rem;min-height:2.3rem;font:inherit}#bar p{margin:0;color:var(--soft)}
+#cal{box-sizing:border-box;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:1rem;background:#000;color:#b9bbc1;font:1rem/1.5 system-ui,sans-serif;overflow:auto}
+#cal[open]{display:flex}
+#cal section{margin:auto;width:min(100%,44rem);display:flex;flex-direction:column;gap:.8rem}
+#cal:not([data-step="1"]) .s1,#cal:not([data-step="2"]) .s2,#cal:not([data-step="3"]) .s3{display:none}
+#cal h2{margin:0;font:600 1.15rem/1.3 system-ui,sans-serif;color:#dcdde1;letter-spacing:0}#cal p,#cal ul{margin:0}#cal li{margin:.2rem 0}
+#cal .twin{display:grid;grid-template-columns:1fr 1fr;height:min(38dvh,18rem)}#cal .twin>div{position:relative;inset:auto}#cal .white{background:#fff}#cal .twin .film{margin-left:-1px}
+#cal .under{display:grid;grid-template-columns:1fr 1fr;text-align:center;font-size:.85rem;margin-top:-.4rem}
+#cal .pat{position:relative;align-self:center;width:min(100%,75dvh);aspect-ratio:3/2}#cal .pat canvas{position:absolute;inset:0;width:100%;height:100%}
+#cal-block{inset:17.5% 28.4%}#cal-square{inset:36% 40.8%}
+#cal .one{display:flex;gap:.8rem;align-items:center}#cal .one output{min-width:5.6em;text-align:right;font-weight:600}
+#cal .acts{display:flex;flex-wrap:wrap;gap:.6rem}#cal .btn{color:#c9cbd1;border-color:#555;font:.95rem/1.3 system-ui,sans-serif}#cal .btn.main{background:#c9cbd1;color:#111}
+</style>
+<div id="bar" role="group" aria-label="How this page shows HDR"><div class="seg" data-choose><button type="button" data-mode="sim">Simulated</button><button type="button" data-mode="real">Real HDR</button></div><button type="button" class="btn" data-setup></button><p data-note aria-live="polite"></p></div>
+<dialog id="cal" aria-label="Set up your screen"><section class="s1">
+<h2>Step 1 of 2: match white</h2>
+<p>Set your screen to the brightness you normally use. Then move the slider until both boxes look the same.</p>
+<div class="twin"><div class="white"></div><div class="film" id="cal-sdr"><video muted playsinline></video><video muted playsinline></video></div></div>
+<div class="under"><span>White on this page</span><span>White in an HDR video</span></div>
+<div class="one"><input type="range" id="cal-r1" min="0" max="100" step="0.1" aria-label="Brightness of the HDR white"><output id="cal-o1"></output></div>
+<div class="acts"><button type="button" class="btn main" id="cal-next1">They match</button><button type="button" class="btn" data-cancel>Cancel</button></div>
+</section><section class="s2">
+<h2><span id="cal-n2">Step 2 of 2</span>: find the brightest light</h2>
+<p>Move the slider to the right until the inner square just disappears.</p>
+<div class="pat"><canvas id="cal-cv" width="1200" height="800" role="img" aria-label="A bright block with a square inside it"></canvas><div id="cal-films" role="img" aria-label="A bright block with a square inside it"><div class="film" id="cal-block"><video muted playsinline></video><video muted playsinline></video></div><div class="film" id="cal-square"><video muted playsinline></video><video muted playsinline></video></div></div></div>
+<div class="one"><input type="range" id="cal-r2" min="0" max="100" step="0.25" aria-label="Brightness of the inner square"><output id="cal-o2"></output></div>
+<div class="acts"><button type="button" class="btn main" id="cal-next2">The square is gone</button><button type="button" class="btn" data-cancel>Cancel</button></div>
+</section><section class="s3">
+<h2 id="cal-verdict"></h2>
+<p id="cal-text"></p>
+<ul id="cal-tips"><li>Lower the brightness of your screen. Phones and laptops use the brightness that is left for highlights.</li><li>Turn off battery saver. It can remove HDR completely.</li><li>Some screens only accept an HDR signal. They can’t show bright highlights.</li></ul>
+<p>Set up your screen again when you change its brightness.</p>
+<div class="acts"><button type="button" class="btn" data-use="real">Use Real HDR</button><button type="button" class="btn" data-use="sim">Use Simulated</button><button type="button" class="btn" id="cal-again">Start again</button></div>
+</section></dialog>
+<script>
+"use strict";
+const HDR=(()=>{
+const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),W=1200,H=800,N=W*H,SUN={{sun.json}};
+const WINDOWS=/^Win/.test(navigator.platform),WHITE=203,pq=n=>{const y=Math.pow(clamp(n,0,1e4)/1e4,2610/16384);return Math.pow((3424/4096+2413/128*y)/(1+2392/128*y),2523/32)};
+const enc=x=>x<=.0031308?12.92*x:1.055*Math.pow(x,1/2.4)-.055;
+const num=n=>n>=9.5e8?"1 billion":n>=1e6?(n/1e6).toLocaleString("en-US",{maximumSignificantDigits:2})+" million":n.toLocaleString("en-US",{maximumSignificantDigits:n<1000&&n>=100?3:2}),exact=v=>v.toLocaleString("en-US",{maximumFractionDigits:v<10?2:v<100?1:0});
+
+/* ---------- the screen: one state for the whole page ---------- */
+// mode: "sim" (an ordinary SDR canvas) or "real". sdr, hdr: the nits in an HDR video that match SDR white and the peak of this screen.
+// via: how real HDR gets to the screen, "video" or "WebGPU"
+const S={mode:"sim",sdr:WHITE,hdr:300,via:"",why:"",blocked:false,stuck:false};
+const saved=k=>{try{return+localStorage[k]||0}catch{return 0}},save=(k,v)=>{try{localStorage[k]=v}catch{}};
+{const p=saved("hdrPeakNits"),w=saved("hdrSdrPeakNits");if(p>=80&&p<=1e4)S.hdr=p;if(w>=20&&w<=1e3)S.sdr=w}
+let done={sdr:!!saved("hdrSdrPeakNits"),hdr:!!saved("hdrPeakNits")};
+const mq=q=>matchMedia(q).matches,hasHdr=()=>mq("(dynamic-range: high)"),real=()=>S.mode==="real",inVideo=()=>real()&&S.via==="video";
+// A WebGPU canvas is measured against SDR white, so there white is 203 by definition. In a video, the nits that match white depend on the system and on the brightness of the screen
+const lowest=()=>S.via==="WebGPU"?WHITE:80,hdrPeak=()=>Math.max(lowest(),S.hdr),sdrPeak=()=>inVideo()?Math.min(S.sdr,hdrPeak()):WHITE,ready=()=>done.hdr&&(done.sdr||S.via==="WebGPU");
+const setPeak=(k,v)=>{S[k]=v;done[k]=true;save(k==="sdr"?"hdrSdrPeakNits":"hdrPeakNits",v)};
+const hooks=[],changed=()=>{for(const f of hooks)f()};
+const force=new URLSearchParams(location.search).get("hdr"),AV1='video/mp4; codecs="av01.0.08M.10.0.110.09.16.09.0"';                       // ?hdr=webgpu skips the videos, for testing
+let noVideo=force==="webgpu"||!document.createElement("video").canPlayType(AV1);if(noVideo)S.why="no AV1 video";
+async function connect(){if(S.via)return true;if(!noVideo){S.via="video";return true}
+ let no;try{no=await startGpu()}catch(e){no=e.message}if(!no){S.via="WebGPU";return true}device=null;S.why+=", "+no;S.stuck=true;return false}
+async function setMode(v){if(v==="real"){if(!hasHdr()||!await connect())v="sim";else if(!ready())return calibrate()}
+ S.mode=v;save("hdrMode",v);changed()}
+async function failed(e){if(e.name==="NotAllowedError"){S.blocked=true;return changed()}
+ S.why=e.message||String(e);noVideo=true;S.via="";const again=$("cal").open;if(again)$("cal").close();const was=real();S.mode="sim";if(was||again){if(await connect()){if(again)return calibrate();return setMode("real")}}changed()}
+addEventListener("pointerup",()=>{if(S.blocked){S.blocked=false;changed()}});
+matchMedia("(dynamic-range: high)").addEventListener("change",()=>{if(!hasHdr()){S.mode="sim";if($("cal").open)$("cal").close()}changed()});
+const note=()=>!hasHdr()?"HDR is simulated here, because your browser reports no HDR screen.":S.stuck?"HDR is simulated here, because this browser can’t show real HDR.":S.blocked?"Your browser blocks videos, maybe to save battery. Tap the page to show the pictures.":"";
+hooks.push(()=>{const can=hasHdr()&&!S.stuck;for(const b of document.querySelectorAll("[data-mode]"))b.setAttribute("aria-pressed",b.dataset.mode===S.mode);
+ for(const e of document.querySelectorAll("[data-choose],[data-setup]"))e.hidden=!can;for(const e of document.querySelectorAll("[data-setup]"))e.textContent=done.hdr?"Set up again":"Set up your screen";
+ for(const e of document.querySelectorAll("[data-note]")){e.textContent=note();e.hidden=!e.textContent}});
+document.addEventListener("click",e=>{const m=e.target.closest("[data-mode]"),s=e.target.closest("[data-setup]");if(m)setMode(m.dataset.mode);if(s)calibrate()});
+
+/* ---------- the math: light in the room L → x → y ---------- */
+// a version of the picture: gain (x = L · gain), h (the peak P), curve, and scale for the few that are shown brighter than they were made
+const curve=(kind,h)=>kind==="clip"?v=>Math.min(v,h):v=>v/(1+v/h);
+// Oklab, for light in any unit: twice the light only scales all three values
+const M1=[.4122214708,.5363325363,.0514459929,.2119034982,.6806995451,.1073969566,.0883024619,.2817188376,.6299787005];
+// tables indexed by the bits of a float: 1,024 entries for each doubling of light, so no logarithm per pixel
+const F=new Float32Array(1),I=new Int32Array(F.buffer),E0=-16,OCT=48,SH=13,OFF=(127+E0)<<10,TN=OCT<<10,GRID=Float64Array.from({length:TN},(_,i)=>2**(E0+(i>>10))*(1+((i&1023)+.5)/1024));
+const table=f=>{const t=new Float32Array(TN);for(let i=0;i<TN;i++)t[i]=f(GRID[i]);return t};
+const at=v=>{F[0]=v;const i=(I[0]>>SH)-OFF;return i<0?0:i>=TN?TN-1:i};
+const NOISE=new Float32Array(1<<20);for(let i=0;i<NOISE.length;i++)NOISE[i]=Math.random();const NM=NOISE.length-1;
+const ROOT=table(Math.cbrt);
+// the last few curves as tables, with the light from which on more light changes the output by less than 0.3%
+const tables=new Map,tableOf=(kind,h)=>{const key=kind+h;let t=tables.get(key);if(!t){const f=curve(kind,h);let e=TN-1;while(e&&f(GRID[e])>=h*.997)e--;t=[table(f),GRID[e]];if(tables.size>7)tables.delete(tables.keys().next().value);tables.set(key,t)}return t};
+// renders the pixels from..to of picture P into O, and marks in X the ones that lost their light at the peak
+function render(P,s,O,X,from=0,to=N){const {gain,h}=s,px=P.code,g=Float32Array.from(P.light,v=>v*gain),[T,HI]=tableOf(s.curve,h),D=P.hue,fix=s.curve!=="clip",[a1,a2,a3,b1,b2,b3,c1,c2,c3]=M1;
+ for(let i=from*3,n=to*3,d=from*2,o=0;i<n;i+=3,d+=2,o+=3){const a=g[px[i]],b=g[px[i+1]],c=g[px[i+2]];let x=T[at(a)],y=T[at(b)],z=T[at(c)];const u=D[d],v=D[d+1];
+  if(fix&&(u||v)){const l=ROOT[at(a1*x+a2*y+a3*z)],m=ROOT[at(b1*x+b2*y+b3*z)],s=ROOT[at(c1*x+c2*y+c3*z)];
+   const L=.2104542553*l+.793617785*m-.0040720468*s,A=1.9779984951*l-2.428592205*m+.4505937099*s,B=.0259040371*l+.7827717662*m-.808675766*s;
+   let C=Math.sqrt(A*A+B*B),lo=0,hi=C;const p1=.3963377774*u+.2158037573*v,p2=-.1055613458*u-.0638541728*v,p3=-.0894841775*u-1.291485548*v;      // lightness and chroma after the curve, hue from before it
+   for(let k=0;k<12;k++){let q=L+p1*C,r=L+p2*C,t=L+p3*C;q*=q*q;r*=r*r;t*=t*t;
+    x=4.0767416621*q-3.3077115913*r+.2309699292*t;y=-1.2684380046*q+2.6097574011*r-.3413193965*t;z=-.0041960863*q-.7034186147*r+1.707614701*t;
+    if(x<=h&&y<=h&&z<=h&&x>=0&&y>=0&&z>=0){if(!k)break;lo=C}else hi=C;C=k<10?(lo+hi)/2:lo}                                    // does it fit the screen? If not, find the most chroma that does
+   x=x<0?0:x>h?h:x;y=y<0?0:y>h?h:y;z=z<0?0:z>h?h:z}
+  O[o]=x;O[o+1]=y;O[o+2]=z;X[o/3]=(a>b?(a>c?a:c):b>c?b:c)>HI?1:0}}
+const luma=(o,k=0)=>.2126*o[k]+.7152*o[k+1]+.0722*o[k+2];
+// one pixel: its light in the room, and on the screen in a version of the picture
+const lightAt=(P,i)=>luma([0,1,2].map(c=>P.light[P.code[i*3+c]])),pixel=(P,s,i)=>{const o=[0,0,0];render(P,s,o,[0],i,i+1);return luma(o)*(s.scale||1)};
+// all figures share two buffers. A version that is already in one of them is not rendered again
+const bufs=[0,1].map(()=>({key:"",used:0,O:null,X:null}));let clock=0;
+function take(pic,s,keep){const key=[pic,s.gain,s.h,s.curve].join();let b=bufs.find(b=>b.key===key);
+ if(!b){b=bufs.filter(b=>b!==keep).sort((a,b)=>a.used-b.used)[0];b.O||=new Float32Array(N*3);b.X||=new Uint8Array(N);b.key=key;render(PICS[pic],s,b.O,b.X)}b.used=++clock;return b}
+
+/* ---------- the pictures of the room ---------- */
+const parsed=new Promise(ok=>document.readyState==="loading"?addEventListener("DOMContentLoaded",ok):ok()),PICS={},loading={},SOURCES={day:[-4,24],night:[-9,23]};
+const load=id=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(i,0,0);ok(x.getImageData(0,0,W,H).data)};i.onerror=no;i.src=$(id).textContent.trim()});
+const picture=name=>loading[name]||=parsed.then(()=>Promise.all([load(name+"-hi"),load(name+"-lo")])).then(([h,l])=>{const [lo,stops]=SOURCES[name],code=new Uint16Array(N*3),light=Float32Array.from({length:2048},(_,i)=>i?2**(lo+i/2047*stops):0),hist=new Array(80).fill(0);
+ for(let i=0,j=0;i<N*4;i+=4,j+=3)for(let c=0;c<3;c++)code[j+c]=h[i+c]<<3|l[i+c];
+ if(name==="day"){light[2047]=1e9;const R=SUN.r*W;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const p=(y*W+x)*3,s=Math.hypot(x+.5-SUN.x*W,y+.5-SUN.y*H)<R;for(let c=0;c<3;c++)code[p+c]=s?2047:Math.min(2046,code[p+c])}}      // the disc of the sun
+ for(let i=0;i<N*3;i+=3){const n=.2126*light[code[i]]+.7152*light[code[i+1]]+.0722*light[code[i+2]],b=Math.floor((Math.log10(Math.max(n,.01))+2)*10);if(b>0&&b<80)hist[b]++}
+ // hue of each pixel, as a direction in Oklab. Gray has none
+ const hue=new Float32Array(N*2),[a1,a2,a3,b1,b2,b3,c1,c2,c3]=M1;for(let i=0,d=0;i<N*3;i+=3,d+=2){const r=light[code[i]],g=light[code[i+1]],b=light[code[i+2]];if(r===g&&g===b)continue;
+  const l=Math.cbrt(a1*r+a2*g+a3*b),m=Math.cbrt(b1*r+b2*g+b3*b),s=Math.cbrt(c1*r+c2*g+c3*b),A=1.9779984951*l-2.428592205*m+.4505937099*s,B=.0259040371*l+.7827717662*m-.808675766*s,n=Math.hypot(A,B);hue[d]=A/n;hue[d+1]=B/n}
+ return PICS[name]={code,light,hist,hue}});
+
+/* ---------- real HDR ---------- */
+// Real HDR as videos of one frame, made here. On Windows, browsers scale HDR pictures and canvases with the system’s SDR brightness, but not videos
+// The file states its brightest light, and browsers tone map if that is more than the screen can show. On Windows, Chrome does this only for some videos, so pictures would
+// flicker as they change places. Stating no more than 203 nits there turns it off, and the light goes to the screen as it is
+const stated=max=>WINDOWS?Math.min(max,WHITE):max;
+const jobs=new Map;let worker=null,job=0;
+async function film(w,h,light,max,quality){if(!worker){await parsed;const b64=await(await fetch("data:application/gzip;base64,"+$("hdr-wasm").textContent.trim())).blob(),wasm=await new Response(b64.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  if(!worker){worker=new Worker(URL.createObjectURL(new Blob([$("hdr-worker").textContent],{type:"text/javascript"})));worker.onmessage=({data:d})=>{const [ok,no]=jobs.get(d.id);jobs.delete(d.id);d.error?no(Error(d.error)):ok(new Blob([d.file],{type:"video/mp4"}))};worker.onerror=e=>{for(const [,no] of jobs.values())no(Error(e.message||"the encoder didn’t start"));jobs.clear()};worker.wasm=wasm}}
+ const id=++job,wasm=worker.wasm;worker.wasm=null;return new Promise((ok,no)=>{jobs.set(id,[ok,no]);worker.postMessage({id,wasm,w,h,light,max:stated(max),quality},[light.buffer,...wasm?[wasm]:[]])})}
+// a video shows its first frame only once it plays. So the new video starts under the old one, then they change places
+async function show(box,blob){const [now,next]=[...box.children].sort((a,b)=>b.style.zIndex-a.style.zIndex),old=next.src,drawn=new Promise(ok=>next.requestVideoFrameCallback?next.requestVideoFrameCallback(ok):next.onloadeddata=ok);
+ next.src=URL.createObjectURL(blob);if(old)URL.revokeObjectURL(old);await next.play().catch(e=>{if(e.name!=="AbortError")throw e});await Promise.race([drawn,new Promise(ok=>setTimeout(ok,300))]);next.style.zIndex=1;now.style.zIndex=0}
+function latest(f){let busy=false,again=false;return async()=>{if(busy){again=true;return}busy=true;try{do{again=false;await f()}while(again)}finally{busy=false}}}      // one at a time, and always finish with the newest settings
+// a box of one brightness, as a video
+const flat=nits=>film(320,192,new Float32Array(320*192*3).fill(nits),nits,8);
+function flatBox(el,nits){let shown=0;const go=latest(async()=>{const v=nits();if(shown===v)return;await show(el,await flat(v));shown=v});return()=>go().catch(failed)}
+// where AV1 videos don’t play: WebGPU can also show light above SDR white
+let device=null;
+async function startGpu(){if(!navigator.gpu)return"no WebGPU";const a=await navigator.gpu.requestAdapter()||await navigator.gpu.requestAdapter({featureLevel:"compatibility"});if(!a)return"no WebGPU on this device";
+ const dv=await a.requestDevice(),setup=cv=>{const cx=cv.getContext("webgpu");cx.configure({device:dv,format:"rgba16float",colorSpace:"srgb",toneMapping:{mode:"extended"}});return cx},cx=setup(document.createElement("canvas"));
+ if(cx.getConfiguration&&cx.getConfiguration()?.toneMapping?.mode!=="extended")return"WebGPU without HDR";
+ const tx=dv.createTexture({size:[W,H],format:"rgba32float",usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST}),m=dv.createShaderModule({code:`@group(0) @binding(0) var t:texture_2d<f32>;
+@vertex fn v(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{return vec4f(f32(i&1u)*4.-1.,f32(i>>1u)*4.-1.,0.,1.);}
+@fragment fn f(@builtin(position) p:vec4f)->@location(0) vec4f{return textureLoad(t,vec2i(p.xy),0);}`});
+ const pl=await dv.createRenderPipelineAsync({layout:"auto",vertex:{module:m},fragment:{module:m,targets:[{format:"rgba16float"}]}}),bg=dv.createBindGroup({layout:pl.getBindGroupLayout(0),entries:[{binding:0,resource:tx.createView()}]}),made=new Map;
+ dv.lost.then(()=>{device=null;S.via="";S.why="WebGPU stopped";S.mode="sim";changed()});
+ device=(cv,d)=>{if(!made.has(cv))made.set(cv,setup(cv));dv.queue.writeTexture({texture:tx},d,{bytesPerRow:W*16},[W,H]);const c=dv.createCommandEncoder(),r=c.beginRenderPass({colorAttachments:[{view:made.get(cv).getCurrentTexture().createView(),loadOp:"clear",storeOp:"store"}]});r.setPipeline(pl);r.setBindGroup(0,bg);r.draw(3);r.end();dv.queue.submit([c.finish()])}}
+
+/* ---------- a figure with a picture of the room ---------- */
+// draw() says what to show: {pic, a, b, zoom, lost, white}, or {pic, four:[…]} for a grid. a is left of the line and b is right of it.
+// white: in the simulation, how many nits the white of this screen stands for
+let mix=null,wide=null;const RED=-1,topOf=s=>Math.max(...(s.four||[s.a,s.b||s.a]).map(v=>v.h*(v.scale||1)));
+function nits(s,cutAt,x0,y0,w,h,d,v){
+ if(s.four){s.four.forEach((q,n)=>{const {O}=take(s.pic,q),k=(q.scale||1)/4,hw=w/2,hh=h/2,e=d*2,r=e/2*3,b=e/2*W*3;       // each version at half size: the average of four pixels
+   for(let y=0;y<hh;y++)for(let x=0,i=y*e*W*3,o=((n>>1)*hh+y)*w*3+(n&1)*hw*3;x<hw;x++,i+=e*3,o+=3)for(let c=0;c<3;c++)v[o+c]=(O[i+c]+O[i+r+c]+O[i+b+c]+O[i+b+r+c])*k});return v}
+ const A=take(s.pic,s.a),B=s.b?take(s.pic,s.b,A):A,ka=s.a.scale||1,kb=s.b?.scale||1;
+ for(let y=0,k=0;y<h;y++)for(let x=0;x<w;x++,k+=3){const X=x0+x*d,i=(y0+y*d)*W+X,l=X<cutAt,o=l?A.O:B.O,m=l?ka:kb;if(s.lost&&(l?A.X:B.X)[i])v[k]=RED;else{v[k]=o[i*3]*m;v[k+1]=o[i*3+1]*m;v[k+2]=o[i*3+2]*m}}return v}
+function view(el,draw,{label="",line="",split=50,after}={}){
+ el.innerHTML=`<canvas width="${W}" height="${H}" role="img"></canvas><canvas width="${W}" height="${H}" hidden aria-hidden="true"></canvas><div class="film" hidden aria-hidden="true"><video muted playsinline></video><video muted playsinline></video></div>`+(line?`<span class="line"></span><input type="range" min="0" max="100" step="0.5">`:"");
+ const [cv,hc]=el.querySelectorAll("canvas"),box=el.querySelector(".film"),input=el.querySelector("input"),bar=el.querySelector(".line"),g2=cv.getContext("2d");cv.setAttribute("aria-label",label);if(input)input.setAttribute("aria-label",line);
+ const me={split,redraw,el};let near=false,q=0,made="",draft=false,rest=0,img=null;
+ const mark=()=>{if(input){input.value=me.split;bar.style.left=me.split+"%"}};if(input)input.oninput=()=>{me.split=+input.value;mark();me.onsplit?.();redraw()};mark();
+ const plan=()=>{const s=draw(),[z,vx,vy]=s.zoom||[1,0,0],on=input&&s.b&&!s.four;if(input)input.hidden=bar.hidden=!on;return{s,z,vx,vy,cut:on?Math.round((vx+me.split/100/z)*W):s.b?0:W}};
+ const keyOf=({s,z,vx,vy,cut})=>JSON.stringify([s.pic,s.a,s.b,s.four,s.lost,z,vx,vy,cut]);
+ const make=latest(async()=>{const p=plan(),{s,z,vx,vy,cut}=p,key=keyOf(p),d=draft?2:1;if(!inVideo()||!PICS[s.pic]||made===key+","+d||made===key+",1")return;
+  const w=4*Math.round(W/z/4)/d,h=4*Math.round(H/z/4)/d,top=topOf(s),v=nits(s,cut,Math.round(vx*W),Math.round(vy*H),w,h,d,new Float32Array(w*h*3)),red=Math.min(WHITE,top);
+  if(s.lost)for(let k=0;k<v.length;k+=3)if(v[k]===RED){v[k]=red;v[k+1]=7;v[k+2]=5}
+  await show(box,await film(w,h,v,top,draft?16:8));made=key+","+d});
+ function paint(){const p=plan(),{s,z,vx,vy,cut}=p;if(!PICS[s.pic]){picture(s.pic).then(redraw);return}
+  const video=inVideo(),gpu=real()&&!video;box.hidden=!video;hc.hidden=!gpu;for(const c of [cv,hc])c.style.transform=`scale(${z}) translate(${-vx*100}%,${-vy*100}%)`;
+  // while a slider moves, the video is half as sharp and four times as fast
+  if(video){if(made!==keyOf(p)+",1"){const go=()=>make().catch(failed);draft=!!made;go();clearTimeout(rest);rest=setTimeout(()=>{draft=false;go()},300)}after?.();return}
+  made="";const v=nits(s,cut,0,0,W,H,1,mix||=new Float32Array(N*3));let r=Math.random()*NM|0;
+  if(gpu){wide||=new Float32Array(N*4);const G=table(v=>enc(v/WHITE));for(let k=0,q=0;q<N*4;k+=3,q+=4){if(v[k]===RED){wide[q]=1;wide[q+1]=.2;wide[q+2]=.16}else{wide[q]=G[at(v[k])];wide[q+1]=G[at(v[k+1])];wide[q+2]=G[at(v[k+2])]}wide[q+3]=1}device(hc,wide)}
+  else{img||=g2.createImageData(W,H);const d=img.data,white=s.white||1000,E=table(v=>255*enc(Math.min(1,v/white)));for(let k=0,q=0;q<N*4;k+=3,q+=4){const n=NOISE[r++&NM];if(v[k]===RED){d[q]=255;d[q+1]=51;d[q+2]=41}else{d[q]=E[at(v[k])]+n-.5;d[q+1]=E[at(v[k+1])]+n-.5;d[q+2]=E[at(v[k+2])]+n-.5}d[q+3]=255}g2.putImageData(img,0,0)}
+  after?.()}
+ function redraw(){mark();if(near&&!q)q=requestAnimationFrame(()=>{q=0;paint()})}
+ new IntersectionObserver(e=>{const was=near;near=e.at(-1).isIntersecting;if(near&&!was)redraw()},{rootMargin:"600px"}).observe(el);      // only near the reader
+ hooks.push(redraw);return me}
+
+/* ---------- set up the screen ---------- */
+// sliders in nits: every step to the right multiplies the light
+const steps=v=>{const s=v<500?5:v<1000?10:v<3000?50:100;return Math.round(v/s)*s};
+const toPeak=(x,lo)=>x<=0?lo:Math.max(lo,steps(lo*(1e4/lo)**(x/100))),fromPeak=(v,lo)=>Math.log(v/lo)/Math.log(1e4/lo)*100;
+const toSdr=(x,top)=>{const v=Math.round(20*(top/20)**(x/100));return Math.abs(v-WHITE)<2?WHITE:v},fromSdr=(v,top)=>Math.log(v/20)/Math.log(top/20)*100;
+const cal=$("cal"),t={sdr:0,hdr:0},floor=()=>Math.max(lowest(),S.via==="WebGPU"?WHITE:t.sdr),calWhite=()=>S.via==="WebGPU"?WHITE:t.sdr;
+const matchBox=flatBox($("cal-sdr"),()=>t.sdr),squareBox=flatBox($("cal-square"),()=>t.hdr),blockBox=flatBox($("cal-block"),()=>1e4);
+// test pattern: a block far above any screen’s limit, with a square at the slider’s value on top. They are two videos, because a browser that tone maps
+// does it to each video on its own. So the square disappears at the limit both when the screen cuts bright light off and when the browser tone maps it
+function pattern(){$("cal-o2").textContent=exact(t.hdr)+" nits";if(S.via==="video"){blockBox();return squareBox()}
+ wide||=new Float32Array(N*4);const v=enc(t.hdr/WHITE),m=enc(64);for(let y=0,q=0;y<H;y++)for(let x=0;x<W;x++,q+=4){const a=Math.abs(x-W/2),b=Math.abs(y-H/2);wide[q]=wide[q+1]=wide[q+2]=a<110&&b<110?v:a<260&&b<260?m:0;wide[q+3]=1}device($("cal-cv"),wide)}
+function go(n){cal.dataset.step=n;const video=S.via==="video";
+ if(n===1){$("cal-r1").value=fromSdr(t.sdr,1e3);$("cal-o1").textContent=exact(t.sdr)+" nits";matchBox();$("cal-r1").focus()}
+ if(n===2){$("cal-n2").textContent=video?"Step 2 of 2":"One step";$("cal-films").hidden=!video;$("cal-cv").hidden=video;t.hdr=floor();$("cal-r2").value=0;pattern();$("cal-r2").focus()}
+ if(n===3){if(video)setPeak("sdr",t.sdr);setPeak("hdr",t.hdr);const r=t.hdr/calWhite(),poor=r<2;
+  $("cal-verdict").textContent=poor?"Your screen has little room above white":r<4?"HDR works on your screen, but modestly":"Your screen is good for HDR";
+  $("cal-text").textContent=`It can show light ${r.toLocaleString("en-US",{maximumFractionDigits:1})} times as bright as white. `+(poor?"Use Simulated to see what HDR can do. These changes may help:":r<4?"You will see brighter highlights. Simulated shows what a brighter screen can do.":"Real HDR will show the difference well.");$("cal-tips").hidden=!poor;
+  for(const b of cal.querySelectorAll("[data-use]"))b.classList.toggle("main",(b.dataset.use==="sim")===poor);cal.querySelector(".s3 .main").focus();changed()}}
+async function calibrate(){if(!hasHdr()||!await connect())return changed();t.sdr=S.sdr;t.hdr=S.hdr;if(!cal.open)cal.showModal();go(S.via==="video"?1:2)}
+$("cal-r1").oninput=e=>{t.sdr=toSdr(+e.target.value,1e3);$("cal-o1").textContent=exact(t.sdr)+" nits";matchBox()};
+$("cal-r2").oninput=e=>{t.hdr=toPeak(+e.target.value,floor());pattern()};
+$("cal-next1").onclick=()=>go(2);$("cal-next2").onclick=()=>go(3);$("cal-again").onclick=()=>calibrate();
+for(const b of cal.querySelectorAll("[data-cancel]"))b.onclick=()=>cal.close();
+for(const b of cal.querySelectorAll("[data-use]"))b.onclick=()=>{cal.close();setMode(b.dataset.use)};
+hooks.push(()=>{if(cal.open&&S.via==="video"){if(cal.dataset.step==="1")matchBox();if(cal.dataset.step==="2")pattern()}});
+
+/* ---------- fill the screen ---------- */
+// iPhones have no fullscreen for pictures, so cover the page instead
+document.addEventListener("click",e=>{const b=e.target.closest("[data-big]");if(!b)return;const s=$(b.dataset.big),x=document.createElement("button");x.type="button";x.className="btn close";x.textContent="Close";
+ const off=()=>{s.classList.remove("big");x.remove();document.body.style.overflow="";removeEventListener("keydown",esc);if(document.fullscreenElement)document.exitFullscreen();b.focus()},esc=e=>{if(e.key==="Escape")off()};
+ x.onclick=off;addEventListener("keydown",esc);s.append(x);s.classList.add("big");document.body.style.overflow="hidden";x.focus({preventScroll:true});document.documentElement.requestFullscreen?.().catch(()=>{})});
+document.onfullscreenchange=()=>{if(!document.fullscreenElement)document.querySelector(".big .close")?.click()};
+
+parsed.then(async()=>{let m;try{m=localStorage.hdrMode}catch{}if(m==="real"&&hasHdr()&&await connect()&&ready())S.mode="real";changed()});
+return{$,W,H,N,WHITE,WINDOWS,S,clamp,pq,enc,num,exact,mq,hasHdr,real,inVideo,lowest,hdrPeak,sdrPeak,setPeak,setMode,calibrate,changed,on:f=>hooks.push(f),note,picture,PICS,curve,render,take,table,at,lightAt,pixel,view,flatBox,stated,toPeak,fromPeak,toSdr,fromSdr}
+})();
+</script>

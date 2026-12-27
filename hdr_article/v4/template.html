@@ -11,7 +11,7 @@
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:1rem}
 body{margin:0;background:var(--bg);color:var(--fg);font:1.125rem/1.6 Charter,"Bitstream Charter","Iowan Old Style","Source Serif 4",Georgia,serif}
-main{max-width:40rem;margin:0 auto;padding:clamp(2.5rem,8vw,5.5rem) 1.25rem 5rem}
+main{max-width:40rem;margin:0 auto;padding:clamp(2.5rem,8vw,5.5rem) 1.25rem 8rem}
 h1,h2,h3{text-wrap:balance;line-height:1.18;font-weight:700;letter-spacing:-.012em}
 h1{font-size:clamp(2.5rem,9vw,4rem);margin:0 0 1.1rem}
 h2{font-size:1.65rem;margin:4rem 0 .8rem}
@@ -102,6 +102,7 @@ pre{background:var(--panel);padding:1rem;overflow-x:auto;font-size:.86rem;line-h
 </style>
 </head>
 <body>
+{{engine.html}}
 <main>
 <h1>What is HDR?</h1>
 <p class="lede">HDR gives a picture room for lights that are much brighter than white. A lamp, a window or the sun can shine, while the rest of the picture stays as it was.</p>
@@ -115,28 +116,20 @@ pre{background:var(--panel);padding:1rem;overflow-x:auto;font-size:.86rem;line-h
 <li><strong><a href="#white">Paper white</a> is the idea to remember.</strong> It is how bright a plain white page looks. In SDR that was the maximum. In HDR it is somewhere in the middle.</li>
 </ul>
 <nav class="toc" aria-label="Contents"><b>On this page</b><ol>
-<li><a href="#see">See the difference</a></li><li><a href="#pipeline">From light to screen, in four steps</a></li><li><a href="#ideal">The ideal picture stores real light</a></li><li><a href="#sdr">SDR stores a share of your screen’s maximum</a></li><li><a href="#hdr">HDR stores exact amounts of light</a></li><li><a href="#white">Paper white</a></li><li><a href="#movies">Movies</a></li><li><a href="#games">Games</a></li><li><a href="#playground">Playground</a></li><li><a href="#capture">How to capture an HDR picture</a></li><li><a href="#generate">How to generate one with math</a></li><li><a href="#appendix">Appendix for software engineers</a></li></ol></nav>
+<li><a href="#setup">Set up your screen</a></li><li><a href="#see">See the difference</a></li><li><a href="#pipeline">From light to screen, in four steps</a></li><li><a href="#ideal">The ideal picture stores real light</a></li><li><a href="#sdr">SDR stores a share of your screen’s maximum</a></li><li><a href="#hdr">HDR stores exact amounts of light</a></li><li><a href="#white">Paper white</a></li><li><a href="#movies">Movies</a></li><li><a href="#games">Games</a></li><li><a href="#playground">Playground</a></li><li><a href="#capture">How to capture an HDR picture</a></li><li><a href="#generate">How to generate one with math</a></li><li><a href="#appendix">Appendix for software engineers</a></li></ol></nav>
+
+<h2 id="setup">Set up your screen</h2>
+<p>This page can show HDR in two ways. <strong>Simulated</strong> works on every screen: it dims the whole picture, so that highlights have room to stand out. <strong>Real HDR</strong> uses the extra brightness of an HDR screen. For that, the page has to know how bright your screen gets.</p>
+<p data-note></p>
+<p><button type="button" class="btn" data-setup></button></p>
 
 <h2 id="see">See the difference</h2>
 <figure class="wide">
-<div class="ui"><div class="seg" id="mode" role="group" aria-label="Type of comparison"><button data-v="sim">Simulated</button><button data-v="real">Real HDR</button></div><button class="btn" data-big="cmp">Fill the screen</button><button class="btn" id="play" hidden>Show the HDR pictures</button></div>
-<div class="stage" id="cmp">
-<div id="sim"><div class="cap"><span>SDR</span><span>HDR</span></div><div class="wipe"><img src="{{sim_sdr.jpg}}" width="1440" height="960" alt="A room with a tall window. In SDR the sunlit sea outside is about as bright as the paper in the room."><img class="top" src="{{sim_hdr.jpg}}" width="1440" height="960" alt="The same room in HDR. The shaded parts of the room are unchanged, and the sun, the sky and the sea outside are far brighter."><input type="range" min="0" max="100" value="30" step="0.5" aria-label="Move the line between SDR and HDR"></div></div>
-<div id="real" class="pair" hidden><div><div class="cap"><span>SDR</span></div><video muted playsinline preload="auto" width="1440" height="960" aria-label="The room in SDR"><source src="{{sdr.av1.mp4}}" type='video/mp4; codecs="av01.0.08M.10.0.110.09.16.09.0"'><source src="{{sdr.hevc.mp4}}" type='video/mp4; codecs="hvc1.2.4.L120.B0"'></video></div><div><div class="cap"><span>HDR</span></div><video muted playsinline preload="auto" width="1440" height="960" aria-label="The room in HDR, with a much brighter view outside"><source src="{{hdr.av1.mp4}}" type='video/mp4; codecs="av01.0.08M.10.0.110.09.16.09.0"'><source src="{{hdr.hevc.mp4}}" type='video/mp4; codecs="hvc1.2.4.L120.B0"'></video></div></div>
-</div>
-<figcaption id="modenote" aria-live="polite"></figcaption>
+<div class="ui"><div class="seg" id="see-pic" role="group" aria-label="Picture"><button data-v="day">Day</button><button data-v="night">Night</button></div><button class="btn" data-big="see-stage">Fill the screen</button></div>
+<div class="stage" id="see-stage"><div class="cap"><span>SDR</span><span>HDR</span></div><div class="view" id="see-v"></div></div>
+<figcaption>Drag the line.</figcaption>
 </figure>
 <p>The shaded parts of the room are the same in both. Only the view and the sunlit spots change. In SDR, the sun has to share its brightness with a sheet of paper. In HDR, it doesn’t.</p>
-
-<h3 id="test">Is your screen showing HDR right now?</h3>
-<figure><video id="testv" muted playsinline preload="auto" width="640" height="360" style="display:block;width:100%;height:auto" aria-label="A white rectangle with a square inside it. On a working HDR screen, the square is much brighter."><source src="{{test.av1.mp4}}" type='video/mp4; codecs="av01.0.04M.10.0.110.09.16.09.0"'><source src="{{test.hevc.mp4}}" type='video/mp4; codecs="hvc1.2.4.L93.B0"'></video>
-<figcaption id="testnote">There is a square here, five times brighter than the white around it. If it is faint or missing, you are not seeing HDR.</figcaption></figure>
-<p>A missing square usually has one of these causes:</p>
-<ul>
-<li><strong>Your brightness is turned up.</strong> On phones and laptops, highlights use the brightness that is left above white. This spare brightness is called <em>headroom</em>. Turn the brightness down and look again.</li>
-<li><strong>Your device is saving power.</strong> On a Galaxy S26 FE and a Pixel 10, battery saver removed the effect completely.</li>
-<li><strong>Your screen isn’t good enough.</strong> “Supports HDR” can mean only that it accepts the signal.</li>
-</ul>
 
 <h2 id="pipeline">From light to screen, in four steps</h2>
 <ol class="steps">
@@ -366,6 +359,7 @@ output = srgb_encode(min(1, light / white))</code></pre>
 <h2 id="credits">How this page was made</h2>
 <p class="credits">The room is a 3D scene I rendered in Blender, so the brightness of every pixel is known. The sun is set to a billion nits, a realistic value for a low sun. The SDR and HDR versions show the room at 40% of its real brightness, with SDR white at 200 nits. The real HDR version peaks at 2,000 nits, and the simulations treat your screen’s white as 1,000. The chairs, table, plant, materials and the view of the bay are free scans from <a href="https://polyhaven.com">Poly Haven</a>. The cinema in the movie demo is from Google’s <a href="https://hdrplusdata.org/">HDR+ Burst Photography Dataset</a> (Hasinoff et al., 2016), cropped and regraded, under <a href="https://hdrplusdata.org/dataset.html">CC BY-SA</a>. For a longer guide to HDR photography, with more tests for your screen, see <a href="https://gregbenzphotography.com/hdr/">Greg Benz’s HDR page</a>.</p>
 </main>
+{{data.html}}
 <script>
 "use strict";
 const PTS={{values.json}},SUN={{sun.json}};PTS[0].x-=.014; // point beside the sun, not over it
@@ -380,27 +374,10 @@ const nits=n=>{if(n>=9.5e8)return(n/1e9).toLocaleString("en-US",{maximumSignific
 function seg(id,fn,first){const r=$(id),set=v=>{for(const b of r.children)b.setAttribute("aria-pressed",b.dataset.v===v);fn(v)};
   r.onclick=e=>{const b=e.target.closest("button");if(b)set(b.dataset.v)};if(first)set(first);return set}
 
-// fill the screen: iPhones have no fullscreen for pictures, so cover the page instead
-for(const b of document.querySelectorAll("[data-big]"))b.onclick=()=>{const s=$(b.dataset.big),x=document.createElement("button");x.className="btn close";x.textContent="Close";
-  const off=()=>{s.classList.remove("big");x.remove();document.body.style.overflow="";removeEventListener("keydown",esc);if(document.fullscreenElement)document.exitFullscreen();b.focus()};
-  const esc=e=>{if(e.key==="Escape")off()};x.onclick=off;addEventListener("keydown",esc);s.append(x);s.classList.add("big");document.body.style.overflow="hidden";x.focus({preventScroll:true});
-  document.documentElement.requestFullscreen?.().catch(()=>{})};
-document.onfullscreenchange=()=>{if(!document.fullscreenElement)document.querySelector(".big .close")?.click()};
-
-// comparison, real videos and the test square
-{const w=document.querySelector(".wipe"),r=w.querySelector("input");r.oninput=()=>w.style.setProperty("--x",r.value+"%");
- const mq=matchMedia("(dynamic-range: high)"),mv=matchMedia("(video-dynamic-range: high)"),vids=[...document.querySelectorAll("video:not(#pg video)")];let broken=false;
- // a one-frame video shows its frame once it has been played
- const play=()=>Promise.all(vids.map(v=>v.play())).then(()=>{$("play").hidden=true},e=>{if(e.name==="NotAllowedError")$("play").hidden=false});
- const set=seg("mode",v=>{$("real").hidden=v!=="real";$("sim").hidden=v!=="sim";
-  $("modenote").textContent=v==="sim"?"Drag the line. This is a simulation: both sides are dimmed so that the highlights in the HDR half have room to stand out."
-   :broken?"Your browser can’t play these HDR pictures. Use the simulation."
-   :mq.matches||mv.matches?"Your browser reports an HDR screen, so these are real HDR pictures. If they look almost the same, your screen is the limit. The simulation shows what you are missing."
-   :"Your browser reports no HDR screen. These pictures will look wrong or identical here, so use the simulation.";if(v==="real")play()},"sim");
- const test=()=>{if(!mq.matches&&!mv.matches)$("testnote").textContent="Your browser reports no HDR screen, so this test can’t work here. You can see the square only because both brightness levels were squeezed to fit."};test();
- $("play").onclick=play;
- for(const v of vids)v.lastElementChild.addEventListener("error",()=>{broken=true;if(!$("real").hidden)set("real")});
- play()}
+// every picture in the article: exposure is relative to white, so the whole picture follows the reader's screen
+const EV={day:-2.5,night:1.6},gain=ev=>2**ev*HDR.sdrPeak()/203,peak=()=>HDR.real()?HDR.hdrPeak():1000;
+{let pic="day";const f=HDR.view($("see-v"),()=>({pic,a:{gain:gain(EV[pic]),h:HDR.sdrPeak(),curve:"reinhard"},b:{gain:gain(EV[pic]),h:peak(),curve:"reinhard"}}),{split:30,line:"Move the line between SDR and HDR",label:"A room with a tall window, in SDR on the left and in HDR on the right. In HDR, the sun, the sky and the sea outside are far brighter."});
+ seg("see-pic",v=>{pic=v;f.redraw()},"day")}
 
 // callouts: a dot, an arrow and a label on wide screens; numbered dots and a list on narrow ones
 function callouts(id,items){const f=$(id+"-f"),k=$(id+"-k");for(const e of f.querySelectorAll(".mark,.tag,.arrow"))e.remove();
