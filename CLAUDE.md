@@ -17,10 +17,6 @@ They share no code. The repo is public, and GitHub Pages publishes `main` within
 | `hdr_article/v4/` | Sources of the article. Its `README.md` has every step to make the pictures and the room again. |
 | `src/`, `Cargo.toml` | The viewer. |
 | `what_is_hdr.md` | Igor's own notes, the start of the article. Don't edit. |
-| `what_is_hdr_v2.md` | An old script for the article. Don't edit. |
-| `hdr_article/v3/` | The previous article. Kept for reference. |
-| `hdr_article/*.py`, `*.js`, `template.html`, `scene_hdr.avif`, `desk/` | The first article. Kept for reference. |
-| `js/rawhtml/` | A small experiment with gradients. Not used by the article. |
 
 `images/` and `target/` are ignored by git. Old branches (`windows`, `yuv`, `hdr-article`, `fix/viewer-correctness`) are already in `main`.
 
@@ -104,7 +100,6 @@ It builds only for macOS and Windows. On Linux, type-check both (run `rustup tar
 | `text_overlay.rs`, `text_overlay.wgsl`, `text_rasterize.wgsl` | The status text |
 | `platform/osx.rs`, `platform/windows.rs`, `display_hdr.rs` | Ask the system for the screen's peak |
 | `stats.rs` | Prints percentiles of each channel |
-| `hdr.rs`, `macos_edr.rs` | Empty leftovers |
 
 - **Keys:** `[` `]` exposure, `-` `=` peak, `0` peak from the system, `T` / `Shift+T` tone mapping, `B` / `Shift+B` black level, `N` black level 0, `F` full screen, click to read a pixel.
 - **Units:** in EXR and other pictures, 1.0 = SDR white, set to 300 nits in `platform/`. So an EXR from `render.py` (1.0 = 1 nit) needs its exposure lowered about 300 times. The shader works in nits. The output is scaled by 1/80 on Windows (scRGB) and 1/300 on macOS (EDR).
