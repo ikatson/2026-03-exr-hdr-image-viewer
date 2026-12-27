@@ -53,7 +53,7 @@ input[type=number]{width:8rem}
 .stage .cap.under{padding:.5rem 0 .1rem .1rem}
 .big .cap:not(.under){padding-right:5.5rem}
 #gpw-row{font-size:.92rem}
-.close{position:absolute;top:.6rem;right:.6rem;width:auto!important;color:#ccc;background:#111;border-color:#444;z-index:2}
+.close{position:absolute;top:.6rem;right:.6rem;width:auto!important;color:#ccc;background:#111;border-color:#444;z-index:2;font-family:system-ui,sans-serif}
 /* callouts */
 .mark{position:absolute;z-index:1;width:1.5rem;height:1.5rem;margin:-.75rem 0 0 -.75rem;border-radius:50%;background:#111d;border:1.5px solid #fff;color:#fff;font:600 .8rem/1 system-ui,sans-serif;display:grid;place-items:center}
 @media (max-width:51.99rem){.arrow+.mark{margin-left:-1.6rem}}
@@ -68,7 +68,9 @@ input[type=number]{width:8rem}
 .key li{display:grid;grid-template-columns:1.6rem 1fr auto;gap:.3rem;margin:0;padding:.35rem 0;border-bottom:1px solid var(--line)}
 .key li>:last-child{text-align:right}
 .bar{display:flex;height:3.4rem;border-radius:4px;overflow:hidden;color:#111;font-size:.82rem;line-height:1.25}
-.bar i{font-style:normal;padding:.45rem .5rem;overflow:hidden;white-space:nowrap}
+.bar i{font-style:normal;padding:.45rem .5rem;overflow:hidden;white-space:nowrap}.bar span{display:block}
+/* on a phone, the bar stands up, so that every label fits and the parts keep their true size */
+@media (max-width:40rem){.bar{flex-direction:column;height:15rem}.bar i{display:flex;justify-content:space-between;align-items:center;padding:0 .6rem;min-height:0}}
 .scroll{overflow-x:auto;margin:1.5rem 0}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{text-align:left;vertical-align:top;padding:.6rem .9rem .6rem 0;border-bottom:1px solid var(--line)}
@@ -156,7 +158,7 @@ pre{background:var(--panel);padding:1rem;overflow-x:auto;font-size:.86rem;line-h
 <li><strong>Games</strong> can stop at the limit of your screen. Game and TV makers have <a href="https://www.whathifi.com/advice/hgig-explained-what-is-hgig-how-do-you-get-it-and-should-you-use-it">a common guideline for this, called HGiG</a>.</li>
 </ul>
 <p>PQ needs at least 10 bits, which means 1,024 values. More than half of them do the job of SDR, up to white. The rest are for light brighter than white:</p>
-<figure><div class="bar" aria-hidden="true"><i style="flex:594;background:#d5d7db">0 to 594<br>up to white, 203 nits</i><i style="flex:175;background:#f7c873">to 769<br>1,000</i><i style="flex:154;background:#f5a04c">to 923<br>4,000</i><i style="flex:100;background:#e8623a">to 1023<br>10,000</i></div>
+<figure><div class="bar" aria-hidden="true"><i style="flex:594;background:#d5d7db"><span>0 to 594</span><span>up to white, 203 nits</span></i><i style="flex:175;background:#f7c873"><span>to 769</span><span>1,000</span></i><i style="flex:154;background:#f5a04c"><span>to 923</span><span>4,000</span></i><i style="flex:100;background:#e8623a"><span>to 1023</span><span>10,000</span></i></div>
 <figcaption>The values of 10-bit PQ, with white at 203 nits.</figcaption></figure>
 <p>This is what happens to the light of the room, in nits:</p>
 <figure>
