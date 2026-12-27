@@ -368,8 +368,8 @@ function callouts(id,items){const f=$(id+"-f"),k=$(id+"-k");for(const e of f.que
 
 // the light of a named point: the middle value of the pixels around it
 const around=(p,f)=>{const x=Math.floor(p.x*1200),y=Math.floor(p.y*800),r=p.id==="sun"?1:3,v=[];for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++)v.push(f((y+b)*1200+x+a));return v.sort((a,b)=>a-b)[v.length>>1]};
-// ideal picture: only exposure, and light above the limit is cut off, like in a camera
-{const white=()=>10**(1.5+$("exp").value/100*7.5),f=HDR.view($("ideal-v"),()=>({pic:"day",a:{gain:sdr()/white(),h:HDR.real()?peak():sdr(),curve:"clip"},white:203}),{label:"The room with its true brightness. The sun is about a billion nits, the monitor about 200, the dark corner a few."});
+// ideal picture: only exposure, and light above the limit is cut off, like in a camera. But the hue stays, so nothing turns yellow on its way to white
+{const white=()=>10**(1.5+$("exp").value/100*7.5),f=HDR.view($("ideal-v"),()=>({pic:"day",a:{gain:sdr()/white(),h:HDR.real()?peak():sdr(),curve:"clip",hue:true},white:203}),{label:"The room with its true brightness. The sun is about a billion nits, the monitor about 200, the dark corner a few."});
  const say=()=>{$("expv").textContent=`white = ${nits(white())} nits`};$("exp").oninput=()=>{say();f.redraw()};say();
  near("ideal-v",async()=>{const P=await HDR.picture("day");callouts("ideal",PTS.map(p=>({...p,x:p.x-(p.id==="sun")*.014,text:`${nits(around(p,i=>HDR.lightAt(P,i)))} nits`})));      // point beside the sun, not over it
   $("ideal-v").onpointermove=$("ideal-v").onpointerdown=e=>{const b=$("ideal-v").getBoundingClientRect(),x=clamp(Math.floor((e.clientX-b.left)/b.width*1200),0,1199),y=clamp(Math.floor((e.clientY-b.top)/b.height*800),0,799);$("probe").textContent=`This spot: ${nits(HDR.lightAt(P,y*1200+x))} nits.`}})}

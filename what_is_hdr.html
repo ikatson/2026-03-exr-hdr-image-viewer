@@ -172,7 +172,7 @@ hooks.push(()=>{const can=hasHdr()&&!S.stuck;for(const b of document.querySelect
 document.addEventListener("click",e=>{const m=e.target.closest("[data-mode]"),s=e.target.closest("[data-setup]");if(m)setMode(m.dataset.mode);if(s)calibrate()});
 
 /* ---------- the math: light in the room L → x → y ---------- */
-// a version of the picture: gain (x = L · gain), h (the peak P), curve, and scale for the few that are shown brighter than they were made
+// a version of the picture: gain (x = L · gain), h (the peak P), curve, hue (true: Clip also puts the hue back, as Tone map always does), and scale for the few that are shown brighter than they were made
 const curve=(kind,h)=>kind==="clip"?v=>Math.min(v,h):v=>v/(1+v/h);
 // Oklab, for light in any unit: twice the light only scales all three values
 const M1=[.4122214708,.5363325363,.0514459929,.2119034982,.6806995451,.1073969566,.0883024619,.2817188376,.6299787005];
@@ -185,7 +185,7 @@ const ROOT=table(Math.cbrt);
 // the last few curves as tables, with the light from which on more light changes the output by less than 0.3%
 const tables=new Map,tableOf=(kind,h)=>{const key=kind+h;let t=tables.get(key);if(!t){const f=curve(kind,h);let e=TN-1;while(e&&f(GRID[e])>=h*.997)e--;t=[table(f),GRID[e]];if(tables.size>7)tables.delete(tables.keys().next().value);tables.set(key,t)}return t};
 // renders the pixels from..to of picture P into O, and marks in X the ones that lost their light at the peak
-function render(P,s,O,X,from=0,to=N){const {gain,h}=s,px=P.code,g=Float32Array.from(P.light,v=>v*gain),[T,HI]=tableOf(s.curve,h),D=P.hue,fix=s.curve!=="clip",[a1,a2,a3,b1,b2,b3,c1,c2,c3]=M1;
+function render(P,s,O,X,from=0,to=N){const {gain,h}=s,px=P.code,g=Float32Array.from(P.light,v=>v*gain),[T,HI]=tableOf(s.curve,h),D=P.hue,fix=s.curve!=="clip"||s.hue,[a1,a2,a3,b1,b2,b3,c1,c2,c3]=M1;
  for(let i=from*3,n=to*3,d=from*2,o=0;i<n;i+=3,d+=2,o+=3){const a=g[px[i]],b=g[px[i+1]],c=g[px[i+2]];let x=T[at(a)],y=T[at(b)],z=T[at(c)];const u=D[d],v=D[d+1];
   if(fix&&(u||v)){const l=ROOT[at(a1*x+a2*y+a3*z)],m=ROOT[at(b1*x+b2*y+b3*z)],s=ROOT[at(c1*x+c2*y+c3*z)];
    const L=.2104542553*l+.793617785*m-.0040720468*s,A=1.9779984951*l-2.428592205*m+.4505937099*s,B=.0259040371*l+.7827717662*m-.808675766*s;
@@ -200,7 +200,7 @@ const luma=(o,k=0)=>.2126*o[k]+.7152*o[k+1]+.0722*o[k+2];
 const lightAt=(P,i)=>luma([0,1,2].map(c=>P.light[P.code[i*3+c]])),pixel=(P,s,i,most=1e4)=>{const o=[0,0,0];render(P,s,o,[0],i,i+1);return luma(o.map(v=>Math.min(most,v*(s.scale||1))))};
 // all figures share two buffers. A version that is already in one of them is not rendered again
 const bufs=[0,1].map(()=>({key:"",used:0,O:null,X:null}));let clock=0;
-function take(pic,s,keep){const key=[pic,s.gain,s.h,s.curve].join();let b=bufs.find(b=>b.key===key);
+function take(pic,s,keep){const key=[pic,s.gain,s.h,s.curve,s.hue].join();let b=bufs.find(b=>b.key===key);
  if(!b){b=bufs.filter(b=>b!==keep).sort((a,b)=>a.used-b.used)[0];b.O||=new Float32Array(N*3);b.X||=new Uint8Array(N);b.key=key;render(PICS[pic],s,b.O,b.X)}b.used=++clock;return b}
 
 /* ---------- the pictures of the room ---------- */
@@ -841,8 +841,8 @@ function callouts(id,items){const f=$(id+"-f"),k=$(id+"-k");for(const e of f.que
 
 // the light of a named point: the middle value of the pixels around it
 const around=(p,f)=>{const x=Math.floor(p.x*1200),y=Math.floor(p.y*800),r=p.id==="sun"?1:3,v=[];for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++)v.push(f((y+b)*1200+x+a));return v.sort((a,b)=>a-b)[v.length>>1]};
-// ideal picture: only exposure, and light above the limit is cut off, like in a camera
-{const white=()=>10**(1.5+$("exp").value/100*7.5),f=HDR.view($("ideal-v"),()=>({pic:"day",a:{gain:sdr()/white(),h:HDR.real()?peak():sdr(),curve:"clip"},white:203}),{label:"The room with its true brightness. The sun is about a billion nits, the monitor about 200, the dark corner a few."});
+// ideal picture: only exposure, and light above the limit is cut off, like in a camera. But the hue stays, so nothing turns yellow on its way to white
+{const white=()=>10**(1.5+$("exp").value/100*7.5),f=HDR.view($("ideal-v"),()=>({pic:"day",a:{gain:sdr()/white(),h:HDR.real()?peak():sdr(),curve:"clip",hue:true},white:203}),{label:"The room with its true brightness. The sun is about a billion nits, the monitor about 200, the dark corner a few."});
  const say=()=>{$("expv").textContent=`white = ${nits(white())} nits`};$("exp").oninput=()=>{say();f.redraw()};say();
  near("ideal-v",async()=>{const P=await HDR.picture("day");callouts("ideal",PTS.map(p=>({...p,x:p.x-(p.id==="sun")*.014,text:`${nits(around(p,i=>HDR.lightAt(P,i)))} nits`})));      // point beside the sun, not over it
   $("ideal-v").onpointermove=$("ideal-v").onpointerdown=e=>{const b=$("ideal-v").getBoundingClientRect(),x=clamp(Math.floor((e.clientX-b.left)/b.width*1200),0,1199),y=clamp(Math.floor((e.clientY-b.top)/b.height*800),0,799);$("probe").textContent=`This spot: ${nits(HDR.lightAt(P,y*1200+x))} nits.`}})}

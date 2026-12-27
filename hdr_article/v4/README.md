@@ -10,7 +10,7 @@ The article is `template.html`. `build.py` puts everything else into it. Run eve
 
 ## Tone mapping
 
-Tone map is Reinhard's curve, `x / (1 + x/P)`, on red, green and blue one by one. That fades bright colors to white but also shifts hues: the sunlit floor turns from orange to yellow. So `render()` keeps the lightness and chroma of the result and puts back the hue from before the curve, in Oklab. Using the curve on brightness only also keeps hues, but it leaves yellow patches around the sun.
+Tone map is Reinhard's curve, `x / (1 + x/P)`, on red, green and blue one by one. That fades bright colors to white but also shifts hues: the sunlit floor turns from orange to yellow. So `render()` keeps the lightness and chroma of the result and puts back the hue from before the curve, in Oklab. Using the curve on brightness only also keeps hues, but it leaves yellow patches around the sun. Clip has no such step, except in the exposure figure of the section "Real light has almost no limit", which sets `hue: true`.
 
 ## Real HDR
 
