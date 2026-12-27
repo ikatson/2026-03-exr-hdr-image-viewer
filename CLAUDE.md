@@ -58,7 +58,8 @@ Learned by measuring. Don't undo it without measuring again.
 - **The peak test is two videos** on top of each other, each with its own stated peak. With both squares in one video, tone mapping hides the inner one, or it disappears at the wrong place.
 - **A video shows its first frame only after `play()`.** Battery savers can refuse it (`NotAllowedError`). `AbortError` is normal here, because one frame ends at once.
 - **`(video-dynamic-range: high)` can be false where HDR video works.** Use `(dynamic-range: high)`. No browser says by default how bright the screen gets.
-- A video's nits are real nits on Windows. Don't assume that 203 nits is SDR white elsewhere: on one Mac, 285 nits matched it by eye at full brightness, and about 99 at half. In the WebGPU fallback, 203 nits is SDR white by definition. So the setup has a box in an HDR video to match by eye with the page's own white, and the playground has the same boxes and an "SDR peak" slider. It moves only the limit of an SDR half, not its exposure.
+- A video's nits are real nits on Windows. Don't assume that 203 nits is SDR white elsewhere: on one Mac, 285 nits matched it by eye at full brightness, and about 99 at half. In the WebGPU fallback, 203 nits is SDR white by definition. So the setup has a box in an HDR video to match by eye with the page's own white. This is the only calibration on the page. White from the setup is the limit of every SDR version, not its exposure.
+- **The playground's Peak slider** starts at the peak from the setup and changes only the playground. It is never saved. It can go above the screen's peak to show what the screen cuts off. So the playground's video never states more than the screen's peak, or the browser would tone map it.
 
 ### Testing the page
 

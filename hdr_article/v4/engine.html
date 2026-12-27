@@ -51,8 +51,9 @@ const num=n=>n>=9.5e8?"1 billion":n>=1e6?(n/1e6).toLocaleString("en-US",{maximum
 
 /* ---------- the screen: one state for the whole page ---------- */
 // mode: "sim" (an ordinary SDR canvas) or "real". sdr, hdr: the nits in an HDR video that match SDR white and the peak of this screen.
+// setups: how often the reader finished the setup since the page opened
 // via: how real HDR gets to the screen, "video" or "WebGPU"
-const S={mode:"sim",sdr:WHITE,hdr:300,via:"",why:"",blocked:false,stuck:false};
+const S={mode:"sim",sdr:WHITE,hdr:300,via:"",why:"",blocked:false,stuck:false,setups:0};
 const saved=k=>{try{return+localStorage[k]||0}catch{return 0}},save=(k,v)=>{try{localStorage[k]=v}catch{}};
 {const p=saved("hdrPeakNits"),w=saved("hdrSdrPeakNits");if(p>=80&&p<=1e4)S.hdr=p;if(w>=20&&w<=1e3)S.sdr=w}
 let done={sdr:!!saved("hdrSdrPeakNits"),hdr:!!saved("hdrPeakNits")};
@@ -102,8 +103,8 @@ function render(P,s,O,X,from=0,to=N){const {gain,h}=s,px=P.code,g=Float32Array.f
    x=x<0?0:x>h?h:x;y=y<0?0:y>h?h:y;z=z<0?0:z>h?h:z}
   O[o]=x;O[o+1]=y;O[o+2]=z;X[o/3]=(a>b?(a>c?a:c):b>c?b:c)>HI?1:0}}
 const luma=(o,k=0)=>.2126*o[k]+.7152*o[k+1]+.0722*o[k+2];
-// one pixel: its light in the room, and on the screen in a version of the picture
-const lightAt=(P,i)=>luma([0,1,2].map(c=>P.light[P.code[i*3+c]])),pixel=(P,s,i)=>{const o=[0,0,0];render(P,s,o,[0],i,i+1);return luma(o)*(s.scale||1)};
+// one pixel: its light in the room, and on a screen that cuts light off at most nits
+const lightAt=(P,i)=>luma([0,1,2].map(c=>P.light[P.code[i*3+c]])),pixel=(P,s,i,most=1e4)=>{const o=[0,0,0];render(P,s,o,[0],i,i+1);return luma(o.map(v=>Math.min(most,v*(s.scale||1))))};
 // all figures share two buffers. A version that is already in one of them is not rendered again
 const bufs=[0,1].map(()=>({key:"",used:0,O:null,X:null}));let clock=0;
 function take(pic,s,keep){const key=[pic,s.gain,s.h,s.curve].join();let b=bufs.find(b=>b.key===key);
@@ -150,25 +151,26 @@ async function startGpu(){if(!navigator.gpu)return"no WebGPU";const a=await navi
  device=(cv,d)=>{if(!made.has(cv))made.set(cv,setup(cv));dv.queue.writeTexture({texture:tx},d,{bytesPerRow:W*16},[W,H]);const c=dv.createCommandEncoder(),r=c.beginRenderPass({colorAttachments:[{view:made.get(cv).getCurrentTexture().createView(),loadOp:"clear",storeOp:"store"}]});r.setPipeline(pl);r.setBindGroup(0,bg);r.draw(3);r.end();dv.queue.submit([c.finish()])}}
 
 /* ---------- a figure with a picture of the room ---------- */
-// draw() says what to show: {pic, a, b, zoom, lost, white}, or {pic, four:[…]} for a grid. a is left of the line and b is right of it.
+// draw() says what to show: {pic, a, b, zoom, lost, white, most}, or {pic, four:[…]} for a grid. a is left of the line and b is right of it.
 // white: in the simulation, how many nits the white of this screen stands for
+// most: in real HDR, the peak of the screen, for pictures that may go above it. The video never states more, so the browser cuts off the rest and doesn’t tone map it
 let mix=null,wide=null;const RED=-1,topOf=s=>Math.max(...(s.four||[s.a,s.b||s.a]).map(v=>v.h*(v.scale||1)));
 function nits(s,cutAt,x0,y0,w,h,d,v){
  if(s.four){s.four.forEach((q,n)=>{const {O}=take(s.pic,q),k=(q.scale||1)/4,hw=w/2,hh=h/2,e=d*2,r=e/2*3,b=e/2*W*3;       // each version at half size: the average of four pixels
    for(let y=0;y<hh;y++)for(let x=0,i=y*e*W*3,o=((n>>1)*hh+y)*w*3+(n&1)*hw*3;x<hw;x++,i+=e*3,o+=3)for(let c=0;c<3;c++)v[o+c]=(O[i+c]+O[i+r+c]+O[i+b+c]+O[i+b+r+c])*k});return v}
  const A=take(s.pic,s.a),B=s.b?take(s.pic,s.b,A):A,ka=s.a.scale||1,kb=s.b?.scale||1;
- for(let y=0,k=0;y<h;y++)for(let x=0;x<w;x++,k+=3){const X=x0+x*d,i=(y0+y*d)*W+X,l=X<cutAt,o=l?A.O:B.O,m=l?ka:kb;if(s.lost&&(l?A.X:B.X)[i])v[k]=RED;else{v[k]=o[i*3]*m;v[k+1]=o[i*3+1]*m;v[k+2]=o[i*3+2]*m}}return v}
+ for(let y=0,k=0;y<h;y++)for(let x=0;x<w;x++,k+=3){const X=x0+x*d,i=(y0+y*d)*W+X,l=X<cutAt,o=l?A.O:B.O,m=l?ka:kb;if(s.lost&&((l?A.X:B.X)[i]||s.most&&Math.max(o[i*3],o[i*3+1],o[i*3+2])*m>s.most))v[k]=RED;else{v[k]=o[i*3]*m;v[k+1]=o[i*3+1]*m;v[k+2]=o[i*3+2]*m}}return v}
 function view(el,draw,{label="",line="",split=50,after}={}){
  el.innerHTML=`<canvas width="${W}" height="${H}" role="img"></canvas><canvas width="${W}" height="${H}" hidden aria-hidden="true"></canvas><div class="film" hidden aria-hidden="true"><video muted playsinline></video><video muted playsinline></video></div>`+(line?`<span class="line"></span><input type="range" min="0" max="100" step="0.5">`:"");
  const [cv,hc]=el.querySelectorAll("canvas"),box=el.querySelector(".film"),input=el.querySelector("input"),bar=el.querySelector(".line"),g2=cv.getContext("2d");cv.setAttribute("aria-label",label);if(input)input.setAttribute("aria-label",line);
  const me={split,redraw,el};let near=false,q=0,made="",draft=false,rest=0,img=null;
  const mark=()=>{if(input){input.value=me.split;bar.style.left=me.split+"%"}};if(input)input.oninput=()=>{me.split=+input.value;mark();me.onsplit?.();redraw()};mark();
  const plan=()=>{const s=draw(),[z,vx,vy]=s.zoom||[1,0,0],on=input&&s.b&&!s.four;if(input)input.hidden=bar.hidden=!on;return{s,z,vx,vy,cut:on?Math.round((vx+me.split/100/z)*W):s.b?0:W}};
- const keyOf=({s,z,vx,vy,cut})=>JSON.stringify([s.pic,s.a,s.b,s.four,s.lost,z,vx,vy,cut]);
+ const keyOf=({s,z,vx,vy,cut})=>JSON.stringify([s.pic,s.a,s.b,s.four,s.lost,s.most,z,vx,vy,cut]);
  const make=latest(async()=>{const p=plan(),{s,z,vx,vy,cut}=p,key=keyOf(p),d=draft?2:1;if(!inVideo()||!PICS[s.pic]||made===key+","+d||made===key+",1")return;
   const w=4*Math.round(W/z/4)/d,h=4*Math.round(H/z/4)/d,top=topOf(s),v=nits(s,cut,Math.round(vx*W),Math.round(vy*H),w,h,d,new Float32Array(w*h*3)),red=Math.min(WHITE,top);
   if(s.lost)for(let k=0;k<v.length;k+=3)if(v[k]===RED){v[k]=red;v[k+1]=7;v[k+2]=5}
-  await show(box,await film(w,h,v,top,draft?16:8));made=key+","+d});
+  await show(box,await film(w,h,v,Math.min(top,s.most||top),draft?16:8));made=key+","+d});
  function paint(){const p=plan(),{s,z,vx,vy,cut}=p;if(!PICS[s.pic]){picture(s.pic).then(redraw);return}
   const video=inVideo(),gpu=real()&&!video;box.hidden=!video;hc.hidden=!gpu;for(const c of [cv,hc])c.style.transform=`scale(${z}) translate(${-vx*100}%,${-vy*100}%)`;
   // while a slider moves, the video is half as sharp and four times as fast
@@ -195,7 +197,7 @@ function pattern(){$("cal-o2").textContent=exact(t.hdr)+" nits";if(S.via==="vide
 function go(n){cal.dataset.step=n;const video=S.via==="video";
  if(n===1){$("cal-r1").value=fromSdr(t.sdr,1e3);$("cal-o1").textContent=exact(t.sdr)+" nits";matchBox();$("cal-r1").focus()}
  if(n===2){$("cal-n2").textContent=video?"Step 2 of 2":"One step";$("cal-films").hidden=!video;$("cal-cv").hidden=video;t.hdr=floor();$("cal-r2").value=0;pattern();$("cal-r2").focus()}
- if(n===3){if(video)setPeak("sdr",t.sdr);setPeak("hdr",t.hdr);const r=t.hdr/calWhite(),poor=r<2;
+ if(n===3){if(video)setPeak("sdr",t.sdr);setPeak("hdr",t.hdr);S.setups++;const r=t.hdr/calWhite(),poor=r<2;
   $("cal-verdict").textContent=poor?"Your screen has little room above white":r<4?"HDR works on your screen, but modestly":"Your screen is good for HDR";
   $("cal-text").textContent=`It can show light ${r.toLocaleString("en-US",{maximumFractionDigits:1})} times as bright as white. `+(poor?"Use Simulated to see what HDR can do. These changes may help:":r<4?"You will see brighter highlights. Simulated shows what a brighter screen can do.":"Real HDR will show the difference well.");$("cal-tips").hidden=!poor;
   for(const b of cal.querySelectorAll("[data-use]"))b.classList.toggle("main",(b.dataset.use==="sim")===poor);cal.querySelector(".s3 .main").focus();changed()}}
@@ -215,6 +217,6 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-big]");if(
 document.onfullscreenchange=()=>{if(!document.fullscreenElement)document.querySelector(".big .close")?.click()};
 
 parsed.then(async()=>{let m;try{m=localStorage.hdrMode}catch{}if(m==="real"&&hasHdr()&&await connect()&&ready())S.mode="real";changed()});
-return{$,W,H,N,WHITE,WINDOWS,S,clamp,pq,enc,num,exact,mq,hasHdr,real,inVideo,lowest,hdrPeak,sdrPeak,setPeak,setMode,calibrate,changed,on:f=>hooks.push(f),note,picture,PICS,curve,render,take,table,at,lightAt,pixel,view,flatBox,stated,toPeak,fromPeak,toSdr,fromSdr}
+return{$,W,H,N,WHITE,WINDOWS,S,clamp,pq,enc,num,exact,mq,hasHdr,real,inVideo,hdrPeak,sdrPeak,on:f=>hooks.push(f),note,picture,PICS,curve,render,take,table,at,lightAt,pixel,view,stated,toPeak,fromPeak}
 })();
 </script>
