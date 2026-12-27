@@ -109,7 +109,7 @@ It builds only for macOS and Windows. On Linux, type-check both (run `rustup tar
 ## Git
 
 - Igor uses jj on his own computer. Git works too.
-- Finished work goes to `main`, and it is live at once. Commit and push what you do.
+- Commit what you do and push it to a branch. Push to `main` only after Igor has tested the change locally, because `main` is live at once.
 - Write commit messages as one plain sentence about what changed. No "Co-Authored-By" line for an AI.
 - Never rewrite pushed commits, and don't move or delete branches you didn't make.
 - The repo is public: no email addresses, device names or other private details in files.
