@@ -1,9 +1,5 @@
-use std::path::Path;
 use std::sync::Arc;
-#[cfg(not(target_os = "macos"))]
-use std::thread;
 
-use wgpu::{Device, Queue, TextureView};
 use wgpu::{Extent3d, TextureFormat, TextureUsages, wgt::TextureViewDescriptor};
 use winit::{
     application::ApplicationHandler,
@@ -15,16 +11,13 @@ use winit::{
 };
 
 use crate::platform;
-use crate::texture::create_channel_view;
 use crate::{
     blit::BlitPipeline,
     picker::{GpuPicker, OutputPicker},
+    picture::Picture,
     renderer::RenderPipelineState,
-    stats::print_channel_stats,
     text_overlay::TextOverlay,
 };
-#[cfg(target_os = "macos")]
-use dispatch2::{DispatchQoS, DispatchQueue, GlobalQueueIdentifier};
 
 fn pick_hdr_surface_format(cap: &wgpu::SurfaceCapabilities) -> TextureFormat {
     let preferred = [TextureFormat::Rgba16Float, TextureFormat::Rgba32Float];
@@ -37,27 +30,6 @@ fn pick_hdr_surface_format(cap: &wgpu::SurfaceCapabilities) -> TextureFormat {
                 cap.formats
             )
         })
-}
-
-fn spawn_channel_stats_thread(channel_r: Vec<f32>, channel_g: Vec<f32>, channel_b: Vec<f32>) {
-    #[cfg(target_os = "macos")]
-    {
-        let queue = DispatchQueue::global_queue(GlobalQueueIdentifier::QualityOfService(
-            DispatchQoS::Background,
-        ));
-        queue.exec_async(move || {
-            print_channel_stats("R/Y", &channel_r);
-            print_channel_stats("G/Cb", &channel_g);
-            print_channel_stats("B/Cr", &channel_b);
-        });
-    }
-
-    #[cfg(not(target_os = "macos"))]
-    thread::spawn(move || {
-        print_channel_stats("R", &channel_r);
-        print_channel_stats("G", &channel_g);
-        print_channel_stats("B", &channel_b);
-    });
 }
 
 struct State {
@@ -89,7 +61,7 @@ struct State {
 impl State {
     const DEBUG_TEXTURE_FORMAT: TextureFormat = TextureFormat::Rgba32Float;
 
-    async fn new(display: OwnedDisplayHandle, window: Arc<Window>, image_path: &str) -> Self {
+    async fn new(display: OwnedDisplayHandle, window: Arc<Window>, picture: Picture) -> Self {
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_with_display_handle(
             Box::new(display),
         ));
@@ -117,8 +89,8 @@ impl State {
             surface_format, cap.present_modes, cap.alpha_modes
         );
 
-        let (r_view, g_view, b_view, image_size) =
-            open_image(&device, &queue, Path::new(image_path)).unwrap();
+        let (is_yuv, image_size) = (picture.is_yuv, picture.size());
+        let [r_view, g_view, b_view] = picture.upload(&device, &queue);
 
         let mut renderer = RenderPipelineState::new(
             &device,
@@ -127,7 +99,7 @@ impl State {
             &r_view,
             &g_view,
             &b_view,
-            image_path.ends_with(".yuv"),
+            is_yuv,
             image_size,
             [size.width.max(1), size.height.max(1)],
         );
@@ -513,20 +485,24 @@ fn create_display_texture(
 
 pub struct App {
     state: Option<State>,
-    img_path: String,
+    /// Taken when the window opens.
+    picture: Option<Picture>,
 }
 
 impl App {
-    pub fn new(exr_path: String) -> Self {
+    pub fn new(picture: Picture) -> Self {
         Self {
             state: None,
-            img_path: exr_path,
+            picture: Some(picture),
         }
     }
 }
 
 impl ApplicationHandler for App {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        let Some(picture) = self.picture.take() else {
+            return;
+        };
         let window = Arc::new(
             event_loop
                 .create_window(Window::default_attributes())
@@ -536,7 +512,7 @@ impl ApplicationHandler for App {
         let state = pollster::block_on(State::new(
             event_loop.owned_display_handle(),
             window.clone(),
-            &self.img_path,
+            picture,
         ));
         self.state = Some(state);
 
@@ -603,101 +579,4 @@ impl ApplicationHandler for App {
             _ => (),
         }
     }
-}
-
-fn open_yuv(
-    device: &Device,
-    queue: &Queue,
-    path: &Path,
-    w: u16,
-    h: u16,
-) -> anyhow::Result<ImageViews> {
-    let w = w as u32;
-    let h = h as u32;
-    let data = std::fs::read(path)?;
-
-    let y_len = w * h * 2;
-    let u_len = w / 2 * h / 2 * 2;
-    let v_len = u_len;
-    assert_eq!(data.len(), (y_len + u_len + v_len) as usize);
-
-    // TODO: this is horrible, but I need to see the picture, so hacking to work with existing f32 code
-    fn u16_as_f32(b: &[u8]) -> Vec<f32> {
-        let mut output = Vec::new();
-        for chunk in b.as_chunks::<2>().0 {
-            output.push(u16::from_le_bytes(*chunk) as f32);
-        }
-        output
-    }
-
-    let mut data = &data[..];
-    let y = u16_as_f32(data.split_off(..y_len as usize).unwrap());
-    let u = u16_as_f32(data.split_off(..u_len as usize).unwrap());
-    let v = u16_as_f32(data.split_off(..v_len as usize).unwrap());
-
-    let views = (
-        create_channel_view(device, queue, "y", w, h, &y),
-        create_channel_view(device, queue, "u", w / 2, h / 2, &u),
-        create_channel_view(device, queue, "v", w / 2, h / 2, &v),
-        [w, h],
-    );
-    spawn_channel_stats_thread(y, u, v);
-    Ok(views)
-}
-
-fn open_image(
-    device: &Device,
-    queue: &Queue,
-    path: &Path,
-) -> anyhow::Result<ImageViews> {
-    if path.extension().is_some_and(|ext| ext == "yuv") {
-        return open_yuv(device, queue, path, 3840, 2160);
-    }
-
-    let views = {
-        let image = image::ImageReader::open(path)
-            .unwrap()
-            .with_guessed_format()
-            .unwrap()
-            .decode()
-            .unwrap();
-        let image_width = image.width();
-        let image_height = image.height();
-        let rgb = image.into_rgb32f();
-        let mut channel_r = Vec::with_capacity(rgb.len());
-        let mut channel_g = Vec::with_capacity(rgb.len());
-        let mut channel_b = Vec::with_capacity(rgb.len());
-
-        if rgb.color_space().transfer == image::metadata::CicpTransferCharacteristics::Linear
-            || path.extension().is_some_and(|ext| ext == "exr")
-        {
-            for [r, g, b] in rgb.as_chunks::<3>().0 {
-                channel_r.push(*r);
-                channel_g.push(*g);
-                channel_b.push(*b);
-            }
-        } else {
-            for [r, g, b] in rgb.as_chunks::<3>().0 {
-                channel_r.push(srgb_to_linear(*r));
-                channel_g.push(srgb_to_linear(*g));
-                channel_b.push(srgb_to_linear(*b));
-            }
-        }
-
-        let r_view = create_channel_view(device, queue, "r-channel", image_width, image_height, &channel_r);
-        let g_view = create_channel_view(device, queue, "g-channel", image_width, image_height, &channel_g);
-        let b_view = create_channel_view(device, queue, "b-channel", image_width, image_height, &channel_b);
-        spawn_channel_stats_thread(channel_r, channel_g, channel_b);
-
-        (r_view, g_view, b_view, [image_width, image_height])
-    };
-    Ok(views)
-}
-
-/// R, G, B (or Y, Cb, Cr) channel views, and the image size in pixels.
-type ImageViews = (TextureView, TextureView, TextureView, [u32; 2]);
-
-/// sRGB transfer function (IEC 61966-2-1), encoded -> linear.
-fn srgb_to_linear(v: f32) -> f32 {
-    if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
 }

@@ -1,0 +1,56 @@
+//! White balance and camera RGB -> linear Rec.709.
+
+use super::frame::Frame;
+use crate::matrix::{invert, mul, Matrix3};
+use anyhow::{bail, Result};
+use rawloader::RawImage;
+use rayon::prelude::*;
+
+const SRGB_TO_XYZ: Matrix3 = [
+    [0.4124564, 0.3575761, 0.1804375],
+    [0.2126729, 0.7151522, 0.0721750],
+    [0.0193339, 0.119192, 0.9503041],
+];
+
+/// White balance multipliers (R, G, B), normalized to G = 1: the user's, or the camera's as-shot ones.
+pub fn white_balance(meta: &RawImage, user: Option<&[f32]>) -> [f32; 3] {
+    let mut wb = match user {
+        Some(v) => [v[0], v[1], v[2]],
+        None => [meta.wb_coeffs[0], meta.wb_coeffs[1], meta.wb_coeffs[2]],
+    };
+    if !wb.iter().all(|v| v.is_finite() && *v > 0.0) {
+        println!("  warning: no usable white balance in file, using 1/1/1");
+        wb = [1.0; 3];
+    }
+    let g = wb[1];
+    wb.map(|v| v / g)
+}
+
+/// A frame's neutral clip level, in white-balanced output units. The frame clips each color at
+/// `sat - black`; after white balance, anything at or above the lowest of those levels is clipped
+/// data whose real color is unknown. Treating that level as white keeps blown highlights neutral.
+pub fn neutral_clip_level(frame: &Frame, scale: f32, rel_exposure: f32, wb: [f32; 3]) -> f32 {
+    (0..3)
+        .map(|c| (frame.sat[c] - frame.black[c]) * scale / rel_exposure * wb[c])
+        .fold(f32::MAX, f32::min)
+}
+
+/// Clamps a white-balanced CFA image at `clip` (in place).
+pub fn clip_highlights(cfa: &mut [f32], clip: f32) {
+    cfa.par_iter_mut().for_each(|v| *v = v.min(clip));
+}
+
+/// Matrix from white-balanced camera RGB to linear Rec.709, the way dcraw builds it: from the
+/// camera's XYZ -> camera matrix, with rows normalized so that camera white maps to RGB white.
+pub fn camera_to_rec709(meta: &RawImage) -> Result<Matrix3> {
+    let xyz_to_cam: Matrix3 = [meta.xyz_to_cam[0], meta.xyz_to_cam[1], meta.xyz_to_cam[2]];
+    if xyz_to_cam.iter().flatten().all(|v| *v == 0.0) {
+        bail!("no color matrix for {} {} in rawloader's camera database", meta.clean_make, meta.clean_model);
+    }
+    let mut cam_from_rgb = mul(&xyz_to_cam, &SRGB_TO_XYZ);
+    for row in cam_from_rgb.iter_mut() {
+        let sum: f32 = row.iter().sum();
+        row.iter_mut().for_each(|v| *v /= sum);
+    }
+    Ok(invert(&cam_from_rgb))
+}
