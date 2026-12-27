@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>What is HDR?</title>
-<meta name="description" content="HDR gives a picture room for lights that are much brighter than white. How brightness is stored in SDR and HDR, why movies barely use it, why games should, and how to make an HDR picture yourself.">
+<meta name="description" content="HDR gives a picture room for light that is much brighter than white. What it stores, why it adds little to many movies, why games gain more, and how to make an HDR picture yourself.">
 <style>
 :root{--bg:#fff;--fg:#1b1c1f;--soft:#5d6068;--line:#d9dbe0;--accent:#b8231c;--link:#a11d17;--panel:#f3f4f6;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#141518;--fg:#e4e5e8;--soft:#a0a3ab;--line:#34363c;--accent:#ff6257;--link:#ff8d84;--panel:#1f2125;color-scheme:dark}}
@@ -21,7 +21,7 @@ p{margin:0 0 1.1rem;text-wrap:pretty}
 a{color:var(--link);text-underline-offset:.15em;text-decoration-thickness:1px}
 ul,ol{padding-left:1.25rem;margin:0 0 1.2rem}li{margin:0 0 .5rem}li::marker{color:var(--accent)}
 figure{margin:2rem 0 2.2rem}
-figcaption,.ui,table,.toc,.key,.steps,.over,.bar{font:.92rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+figcaption,.ui,table,.toc,.key,.lights,.bar{font:.92rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 figcaption{color:var(--soft);margin-top:.7rem}
 @media (min-width:66rem){.wide{width:62rem;margin-left:-11rem}.wide figcaption,.wide>.ui,.wide .key{max-width:40rem;margin-left:auto;margin-right:auto}}
 [hidden]{display:none!important}
@@ -45,19 +45,14 @@ select,input[type=number]{font:inherit;color:var(--fg);background:var(--bg);bord
 input[type=number]{width:8rem}
 /* pictures sit on black so that the eye adapts to them and not to the white page */
 .stage{background:#000;padding:.5rem;position:relative}
-.stage img,.stage video,.stage canvas{display:block;width:100%;height:auto}
+.stage>canvas{display:block;width:100%;height:auto}
+#band{overflow:hidden}
 .stage .cap{color:#a9abb1;font:600 .8rem/1 system-ui,sans-serif;padding:.35rem 0 .5rem .1rem;display:flex;justify-content:space-between}
-.pair{display:grid;gap:.5rem}
-@media (min-width:44rem){.pair{grid-template-columns:1fr 1fr}}
-.wipe{position:relative;--x:30%}
-.wipe .top{position:absolute;inset:0;clip-path:inset(0 0 0 var(--x))}
-.wipe::after{content:"";position:absolute;top:0;bottom:0;left:var(--x);width:2px;margin-left:-1px;background:#fff8}
-.wipe input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
-.wipe:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 .big{position:fixed;inset:0;z-index:9;display:grid;align-content:center;justify-items:center;padding:.5rem;overflow:auto}
 .big>*{width:min(100%,calc((100dvh - 5rem)*1.5))}
-.big>.pair{width:100%}
-.big .cap{padding-right:5.5rem}
+.stage .cap.under{padding:.5rem 0 .1rem .1rem}
+.big .cap:not(.under){padding-right:5.5rem}
+#gpw-row{font-size:.92rem}
 .close{position:absolute;top:.6rem;right:.6rem;width:auto!important;color:#ccc;background:#111;border-color:#444;z-index:2}
 /* callouts */
 .mark{position:absolute;z-index:1;width:1.5rem;height:1.5rem;margin:-.75rem 0 0 -.75rem;border-radius:50%;background:#111d;border:1.5px solid #fff;color:#fff;font:600 .8rem/1 system-ui,sans-serif;display:grid;place-items:center}
@@ -72,12 +67,6 @@ input[type=number]{width:8rem}
 .key{list-style:none;padding:0;margin:.7rem 0 0;font-variant-numeric:tabular-nums}
 .key li{display:grid;grid-template-columns:1.6rem 1fr auto;gap:.3rem;margin:0;padding:.35rem 0;border-bottom:1px solid var(--line)}
 .key li>:last-child{text-align:right}
-.steps{display:grid;gap:.6rem;list-style:none;padding:0;counter-reset:s}
-@media (min-width:44rem){.steps{grid-template-columns:repeat(4,1fr)}}
-.steps li{margin:0;padding:.8rem .2rem 0 0;border-top:3px solid var(--fg);counter-increment:s}
-.steps li:nth-child(3){border-color:var(--accent)}
-.steps b{display:block}.steps b::before{content:counter(s) ". "}
-.steps span{color:var(--soft)}
 .bar{display:flex;height:3.4rem;border-radius:4px;overflow:hidden;color:#111;font-size:.82rem;line-height:1.25}
 .bar i{font-style:normal;padding:.45rem .5rem;overflow:hidden;white-space:nowrap}
 .scroll{overflow-x:auto;margin:1.5rem 0}
@@ -86,14 +75,12 @@ th,td{text-align:left;vertical-align:top;padding:.6rem .9rem .6rem 0;border-bott
 th{font-weight:600}td.n,th.n{text-align:right;padding-right:0;padding-left:.8rem}
 code{font:.88em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 pre{background:var(--panel);padding:1rem;overflow-x:auto;font-size:.86rem;line-height:1.5;border-radius:4px}
-#room{padding:clamp(1rem,6vw,3.5rem)}#room canvas{display:block;width:100%;height:auto;outline:.4rem solid #08080a}
 #ramp{height:7rem;width:100%;display:block}#codes{height:1.6rem;width:100%;display:block}
-#band{overflow:hidden}
-#band .view{position:relative;overflow:hidden}
-#band canvas{transform-origin:0 0}
-#split{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
-#band .line{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff8;pointer-events:none}
-#band .view:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+/* one dot for each brightest light, on a scale where every line is 10 times more */
+.lights{list-style:none;padding:0;margin:0;font-variant-numeric:tabular-nums}.lights li{margin:0 0 .55rem;display:grid;grid-template-columns:1fr auto;gap:0 1rem}
+.lights span:nth-child(2){font-weight:600}.lights i{grid-column:1/-1;position:relative;height:1rem;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 12.5%);border-right:1px solid var(--line)}
+.lights i::before{content:"";position:absolute;left:0;top:calc(50% - 1px);height:2px;width:var(--x);background:var(--accent)}.lights i::after{content:"";position:absolute;left:var(--x);top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--accent)}
+.lights .axis{display:block;position:relative;height:1.3rem;color:var(--soft);font-size:.8rem}.lights .axis b{position:absolute;font-weight:400;transform:translateX(-50%);white-space:nowrap}.lights .axis b:first-child{transform:none}.lights .axis b:last-child{transform:translateX(-100%)}
 .values{display:flex;height:3.4rem;border-radius:4px;overflow:hidden;font:.82rem/1.25 system-ui,sans-serif;color:#111}
 .values i{font-style:normal;padding:.45rem .5rem;white-space:nowrap;overflow:hidden}
 .app{margin-top:6rem;border-top:3px solid var(--fg);padding-top:1rem}
@@ -105,208 +92,198 @@ pre{background:var(--panel);padding:1rem;overflow-x:auto;font-size:.86rem;line-h
 {{engine.html}}
 <main>
 <h1>What is HDR?</h1>
-<p class="lede">HDR gives a picture room for lights that are much brighter than white. A lamp, a window or the sun can shine, while the rest of the picture stays as it was.</p>
-<p>You can only really appreciate it on a great HDR screen. Reading about HDR on an ordinary one is like learning about color from a black-and-white photo. So this page <em>simulates</em> a great screen on whatever you have. The simulation dims everything, which leaves some brightness spare for the highlights. To help it, turn your screen’s brightness up.</p>
+<p class="lede">HDR gives a picture room for light that is much brighter than white. A lamp, a window or the sun can shine, while the rest of the picture stays as it was.</p>
+<p>You need a good HDR screen to really see it. If you don’t have one, this page simulates it.</p>
 
 <h2 id="short">The short version</h2>
 <ul>
-<li><strong>HDR stores more brightness levels.</strong> Nearly all of the benefit is <a href="#hdr">bright highlights</a>.</li>
-<li><strong>Movies gain little.</strong> <a href="#movies">Most are dark on purpose</a>. HDR shows you exactly the light levels the filmmakers approved, and few of those levels are bright.</li>
-<li><strong>Games gain much more.</strong> A game computes light with no upper limit, and <a href="#games">can fit it to your screen</a>.</li>
-<li><strong><a href="#white">Paper white</a> is the idea to remember.</strong> It is how bright a plain white page looks. In SDR that was the maximum. In HDR it is somewhere in the middle.</li>
+<li><strong>HDR stores brighter light than SDR, but not all light.</strong> Nearly all of the benefit is <a href="#see">bright highlights</a>.</li>
+<li><strong>Many movies gain little.</strong> Their makers <a href="#movies">chose to stay dark</a>.</li>
+<li><strong>Games gain much more.</strong> A game can <a href="#movies">use all the brightness of your screen</a>.</li>
+<li><strong><a href="#white">Paper white</a> is the idea to remember.</strong> It is how bright a plain white page looks. In SDR, nothing is brighter. In HDR, highlights are.</li>
 </ul>
 <nav class="toc" aria-label="Contents"><b>On this page</b><ol>
-<li><a href="#setup">Set up your screen</a></li><li><a href="#see">See the difference</a></li><li><a href="#pipeline">From light to screen, in four steps</a></li><li><a href="#ideal">The ideal picture stores real light</a></li><li><a href="#sdr">SDR stores a share of your screen’s maximum</a></li><li><a href="#hdr">HDR stores exact amounts of light</a></li><li><a href="#white">Paper white</a></li><li><a href="#movies">Movies</a></li><li><a href="#games">Games</a></li><li><a href="#playground">Playground</a></li><li><a href="#capture">How to capture an HDR picture</a></li><li><a href="#generate">How to generate one with math</a></li><li><a href="#appendix">Appendix for software engineers</a></li></ol></nav>
+<li><a href="#setup">Set up your screen</a></li><li><a href="#see">See the difference</a></li><li><a href="#ideal">Real light has almost no limit</a></li><li><a href="#sdr">SDR stores a share of your screen’s maximum</a></li><li><a href="#hdr">HDR stores more light, but not all of it</a></li><li><a href="#white">Paper white is a choice</a></li><li><a href="#movies">Many movies stay dark, games don’t</a></li><li><a href="#playground">Playground</a></li><li><a href="#capture">Capture an HDR picture</a></li><li><a href="#generate">Make an HDR picture with code</a></li><li><a href="#appendix">Appendix for software engineers</a></li></ol></nav>
 
 <h2 id="setup">Set up your screen</h2>
-<p>This page can show HDR in two ways. <strong>Simulated</strong> works on every screen: it dims the whole picture, so that highlights have room to stand out. <strong>Real HDR</strong> uses the extra brightness of an HDR screen. For that, the page has to know how bright your screen gets.</p>
+<p>This page can show HDR in two ways:</p>
+<ul>
+<li><strong>Simulated</strong> works on every screen. It makes the whole picture darker, so that highlights have room to stand out. Turn up the brightness of your screen to help it.</li>
+<li><strong>Real HDR</strong> uses the extra brightness of an HDR screen. It is correct only after you set up your screen, because a web page can’t find out how bright your screen is.</li>
+</ul>
 <p data-note></p>
 <p><button type="button" class="btn" data-setup></button></p>
 
 <h2 id="see">See the difference</h2>
+<p>Drag the line. The dark parts of the room are almost the same in both versions. In HDR, the sky, the sun and the lamps are brighter than white.</p>
 <figure class="wide">
 <div class="ui"><div class="seg" id="see-pic" role="group" aria-label="Picture"><button data-v="day">Day</button><button data-v="night">Night</button></div><button class="btn" data-big="see-stage">Fill the screen</button></div>
 <div class="stage" id="see-stage"><div class="cap"><span>SDR</span><span>HDR</span></div><div class="view" id="see-v"></div></div>
-<figcaption>Drag the line.</figcaption>
 </figure>
-<p>The shaded parts of the room are the same in both. Only the view and the sunlit spots change. In SDR, the sun has to share its brightness with a sheet of paper. In HDR, it doesn’t.</p>
 
-<h2 id="pipeline">From light to screen, in four steps</h2>
-<ol class="steps">
-<li><b>Source</b><span>A camera, a 3D program, a game or any code that makes pixels.</span></li>
-<li><b>Ideal picture</b><span>The light in the scene, with nothing cut off. People often skip this step, but OpenEXR files come very close to it.</span></li>
-<li><b>Stored picture</b><span>The same light, squeezed into a small set of numbers. This is where SDR and HDR part ways.</span></li>
-<li><b>Screen</b><span>Turns the numbers back into light, as far as it can.</span></li>
+<h2 id="ideal">Real light has almost no limit</h2>
+<p>Brightness is measured in <em>nits</em>. In this room, the white wall gives off about 180 nits, and the sun about a billion.</p>
+<p>No screen can show that. So a picture goes through four steps, and each step can lose light:</p>
+<ol>
+<li><strong>Source:</strong> a camera, a 3D program or a game.</li>
+<li><strong>Ideal picture:</strong> all the light in the scene, with nothing cut off.</li>
+<li><strong>Stored picture:</strong> the same light, squeezed into a limited set of numbers. SDR and HDR differ here.</li>
+<li><strong>Screen:</strong> turns the numbers back into light, as far as it can.</li>
 </ol>
-<p>Most confusion about HDR comes from mixing up these steps. A camera’s range belongs to step 1, a file format to step 3, and a TV’s brightness to step 4.</p>
-<p><strong>A note on color.</strong> A pixel says two things: how much light, and which color. The rules for the second part are called a <em>color space</em>. HDR changes the first part far more, so this article talks only about brightness. Color waits in the <a href="#color">appendix</a>.</p>
-
-<h2 id="ideal">The ideal picture stores real light</h2>
-<p>Brightness is measured in nits. Imagine a picture in which every pixel simply holds that number, so that 1 means 1 nit. In the room below, the white wall is about 180, and the sun is about a billion.</p>
+<p>This is the ideal picture of the room. Change the exposure to look at one part of the light at a time:</p>
 <figure class="wide">
 <div class="ui"><label><span>Exposure</span><input type="range" id="exp" min="0" max="100" step="0.2" value="17" aria-label="Exposure"><output id="expv"></output></label></div>
-<div class="stage"><div class="frame" id="ideal-f"><canvas id="idealc" width="1200" height="800" tabindex="0" role="img" aria-label="The room with its true brightness values. The sun is about a billion nits, the monitor about 200, the dark corner a few."></canvas></div></div>
+<div class="stage"><div class="frame" id="ideal-f"><div class="view" id="ideal-v"></div></div></div>
 <ul class="key" id="ideal-k"></ul>
-<figcaption>Drag the exposure to look around the range. <span id="probe">Tap or point at the picture to read any pixel.</span></figcaption>
+<figcaption id="probe">Tap or point at the picture to read any spot.</figcaption>
 </figure>
-<p>No single exposure shows everything. When the room looks right, the window is blank. When you can see the edge of the sun, all else is black. The numbers are still there, and nothing has been lost.</p>
-<p>Notice the monitor. Its white is an ordinary SDR white, and next to the sky it hardly glows.</p>
-<p><a href="https://openexr.com/en/latest/SceneLinear.html">OpenEXR</a>, a file format from the film industry, stores pictures this way. Its numbers are proportional to light and have no practical maximum. By default 1 isn’t tied to a number of nits, but a file <a href="https://openexr-annguyen.readthedocs.io/en/main/StandardAttributes.html">can say what 1 means</a>.</p>
-<p>In that sense an EXR file is better than HDR. HDR formats such as HDR10 and Dolby Vision stop at 10,000 nits and round every value to one of a limited set of steps.</p>
-<p>No consumer screen can show this picture. The best reach a few thousand nits, and only in small areas. Fitting the picture to a screen is a separate problem, and the rest of this article is about it.</p>
+<p>No exposure shows everything. When the room looks right, the window is blank. When you can see the edge of the sun, everything else is black. But no light is lost: all the numbers are still there.</p>
+<p>The film industry stores such pictures in <a href="https://openexr.com/en/latest/SceneLinear.html">OpenEXR</a> files. Their numbers are proportional to light and have no practical maximum.</p>
 
 <h2 id="sdr">SDR stores a share of your screen’s maximum</h2>
-<p>SDR means <em>standard dynamic range</em>. Nobody needed the name until HDR came along. It was just how digital pictures worked, and it was designed around the monitors of the 1990s.</p>
-<p>An SDR value is relative. The largest one, 255, means “as bright as this screen goes”. Nothing in the file says how bright that is.</p>
-<figure class="wide">
-<div class="ui"><label><span>Monitor brightness</span><input type="range" id="sdrb" min="80" max="500" step="10" value="200"><output id="sdrbv"></output></label></div>
-<div class="stage"><div class="frame" id="sdr-f"><canvas id="sdrc" width="1200" height="800" role="img" aria-label="The room as an SDR picture on a monitor. The sky, the sun and the glare on the sea are all near the maximum value."></canvas></div></div>
-<ul class="key" id="sdr-k"></ul>
-<figcaption>The room on an SDR monitor. The first number is what the file stores for red, green and blue. The second is the light your monitor gives off. Move the slider: only the light changes.</figcaption>
-</figure>
-<p>The sun was five million times brighter than the wall. Here it is less than three times as bright. To make room for the window, I also had to show the room at 40% of its real brightness.</p>
-<p>SDR quietly assumes that the maximum isn’t too high. White is everywhere, in pages, shirts and snow. If white were 2,000 nits, you would squint at your email.</p>
-<p>Look at the numbers again. The wall gives off well under half as much light as white, but its value is more than half of 255. SDR stores brightness on a curve called <em>gamma</em>, which saves more values for dark tones, where your eyes are pickier. The curve is a <em>transfer function</em>: the rule that turns light into stored numbers.</p>
-<p>With 8 bits there are 256 values. Stretch them over too much brightness and smooth skies break into visible bands. By my eye, 8-bit SDR can go to around 2,000 nits if it is dithered, which means mixed with a little noise. In the appendix you can <a href="#limit">find your own limit</a>.</p>
+<p>SDR means <em>standard dynamic range</em>. It is how digital pictures worked before HDR.</p>
+<p>An SDR number is relative. The largest one, 255, means “as bright as this screen goes”. The file doesn’t say how bright that is. You decide, with the brightness control of your screen.</p>
+<p>White is everywhere: in pages, shirts and snow. If white were 2,000 nits, reading your email would hurt. So SDR white has to stay comfortable, and in SDR nothing can be brighter than white. The sun has to share its brightness with a sheet of paper.</p>
+<p>SDR usually has 8 bits, which means 256 values for each color. It uses more of them for dark tones, because your eyes see small differences there. The rule that turns light into numbers is called <em>gamma</em>.</p>
+<p>If 256 values have to cover too much brightness, smooth areas break into visible bands. In the appendix, you can <a href="#limit">find out when you see them</a>.</p>
 
-<h2 id="hdr">HDR stores exact amounts of light</h2>
-<p>HDR means <em>high dynamic range</em>. It cuts fewer corners than SDR, so it gets closer to the ideal picture. In its main form, a value stands for a fixed number of nits on every screen.</p>
-<figure class="wide">
-<div class="stage"><div class="frame" id="hdr-f"><img src="{{sim_hdr.jpg}}" width="1440" height="960" alt="The room as an HDR picture. The sky and the glare on the sea are several times brighter than the monitor."></div></div>
-<ul class="key" id="hdr-k"></ul>
-<figcaption>The same room in HDR, simulated. The first number is the stored value, from 0 to 1023. The second is the light it stands for. There is no brightness slider, because the file has already decided.</figcaption>
-</figure>
-<p>The curve behind these numbers is called PQ. HDR10 and Dolby Vision both use it. It ends at 10,000 nits and follows how well people see small steps at each brightness. It needs at least 10 bits, or 1,024 values.</p>
-<p>You can picture those values as two parts. The first does the job SDR always did, up to white. The rest is for everything brighter than white.</p>
-<figure><div class="bar" aria-hidden="true"><i style="flex:594;background:#d5d7db">0 to 594<br>up to white, 203 nits</i><i style="flex:175;background:#f7c873">to 769<br>1,000</i><i style="flex:154;background:#f5a04c">to 923<br>4,000</i><i style="flex:100;background:#e8623a">to 1023<br>10,000</i></div>
-<figcaption>How a 10-bit PQ signal spends its values, with white at the commonly recommended 203 nits. About 40% are left for highlights.</figcaption></figure>
-<p>HDR formats can also hold more saturated colors than SDR. In practice you will rarely notice, because such colors are rare in the real world.</p>
-<p>That’s it. The rest is technical detail.</p>
-
-<h2 id="white">Paper white is what “maximum” used to be</h2>
-<p>In SDR, a white page and the brightest pixel were the same thing. In HDR they aren’t, so somebody has to choose how bright plain white is. That choice is called <em>paper white</em>.</p>
-<p>Paper white sets how bright the picture feels, because most of any picture sits at or below it. The peak only sets how far highlights can go beyond it.</p>
+<h2 id="hdr">HDR stores more light than SDR, but not all of it</h2>
+<p>HDR means <em>high dynamic range</em>. In its most common form, called PQ, each number stands for a fixed amount of light. HDR10 and Dolby Vision both use PQ.</p>
+<p>PQ has far more room than SDR, but it still has limits:</p>
 <ul>
-<li><strong>In a file,</strong> 203 nits is the usual <a href="https://www.itu.int/dms_pub/itu-r/opb/rep/R-REP-BT.2408-9-2026-PDF-E.pdf">recommendation for TV production</a>. It is a guideline, and movies often go lower.</li>
-<li><strong>On Windows,</strong> it is a slider called <a href="https://support.microsoft.com/en-us/windows/2d767185-38ec-7fdc-6f97-bbc6c5ef24e6">SDR content brightness</a>.</li>
-<li><strong>On a Mac or a phone,</strong> it is simply the brightness control.</li>
-<li><strong>In games,</strong> look for a setting called “paper white”.</li>
+<li><strong>The format</strong> ends at 10,000 nits. Between 0 and 10,000, it rounds light to a limited number of steps.</li>
+<li><strong>Movies</strong> have a lower limit, <a href="https://www.soundandvision.com/content/stranger-hdr-things">usually 1,000 or 4,000 nits</a>. Many of them stay far below it.</li>
+<li><strong>Games</strong> can stop at the limit of your screen. Game and TV makers have <a href="https://www.whathifi.com/advice/hgig-explained-what-is-hgig-how-do-you-get-it-and-should-you-use-it">a common guideline for this, called HGiG</a>.</li>
+</ul>
+<p>PQ needs at least 10 bits, which means 1,024 values. More than half of them do the job of SDR, up to white. The rest are for light brighter than white:</p>
+<figure><div class="bar" aria-hidden="true"><i style="flex:594;background:#d5d7db">0 to 594<br>up to white, 203 nits</i><i style="flex:175;background:#f7c873">to 769<br>1,000</i><i style="flex:154;background:#f5a04c">to 923<br>4,000</i><i style="flex:100;background:#e8623a">to 1023<br>10,000</i></div>
+<figcaption>The values of 10-bit PQ, with white at 203 nits.</figcaption></figure>
+<p>This is what happens to the light of the room, in nits:</p>
+<figure>
+<div class="scroll" style="margin:0"><table><thead><tr><th>Spot</th><th class="n">In the room</th><th class="n">SDR</th><th class="n">HDR</th></tr></thead><tbody id="six"></tbody></table></div>
+<figcaption id="sixnote"></figcaption>
+</figure>
+<p>In the room, the sun is millions of times brighter than the wall. In both versions, little of that is left. HDR keeps more.</p>
+<p>HDR formats can also store stronger colors than SDR. Such colors are rare in the real world, so you will seldom notice.</p>
+
+<h2 id="white">Paper white is a choice</h2>
+<p>In SDR, a white page is the brightest thing on the screen. In HDR it isn’t, so somebody has to choose how bright plain white is. That brightness is called <em>paper white</em>.</p>
+<p>Paper white decides how bright a picture feels, because most of the picture is darker than white. The peak only decides how far highlights can go above it.</p>
+<p>This is who chooses it:</p>
+<ul>
+<li><strong>In movies and on TV:</strong> the people who make the picture. 203 nits is the usual <a href="https://www.itu.int/dms_pub/itu-r/opb/rep/R-REP-BT.2408-9-2026-PDF-E.pdf">recommendation for TV</a>. It is only a guideline.</li>
+<li><strong>In games:</strong> you, with a setting that is often called “paper white”.</li>
+<li><strong>On Windows:</strong> you, with a slider called <a href="https://support.microsoft.com/en-us/windows/2d767185-38ec-7fdc-6f97-bbc6c5ef24e6">SDR content brightness</a>.</li>
+<li><strong>On a Mac or a phone:</strong> you, with the normal brightness control.</li>
 </ul>
 
-<h2 id="movies">Movies: exact, and mostly dark</h2>
-<p>HDR has one real advantage for movies. Because the values are absolute, an accurate TV in a dark room shows the light levels the filmmakers approved. If you care about that, HDR is worth having.</p>
-<p>Don’t expect brightness, though. Faces, rooms and streets sit about where they did in SDR, and many films hardly use the space above. Display reviewer Vincent Teoh measured <em>Blade Runner 2049</em> at barely above 200 nits, and <em>The Last Jedi</em> at a peak of 250. A few go much further: <em>Mad Max: Fury Road</em> is <a href="https://www.howtogeek.com/693428/what-is-fake-hdr-and-should-you-buy-hdr-blu-rays/">reported to reach almost 10,000</a>.</p>
-<p>Absolute values also have a cost. The film was approved in a dark room, and yours may not be.</p>
+<h2 id="movies">Many movies stay dark, games don’t</h2>
+<p>HDR adds little to many movies, because their makers choose not to use bright light. A game has no such limit. It can use everything your screen has.</p>
+<p>Here is the same room as a movie and as a game. The movie versions are about as dark as a daylight shot that I measured in <em>Tenet</em>:</p>
 <figure class="wide">
-<div class="ui"><div class="seg" id="rmode" role="group" aria-label="Type of signal"><button data-v="hdr" aria-pressed="true">HDR, accurate mode</button><button data-v="sdr" aria-pressed="false">SDR</button></div></div>
-<div class="ui"><label><span>Daylight in the room</span><input type="range" id="light" min="0" max="100" value="55"></label><label><span>TV brightness</span><input type="range" id="bri" min="0" max="100" value="0" disabled><output id="briv">locked</output></label></div>
-<div id="room"><canvas id="roomc" width="720" height="453" role="img" aria-label="A dark film scene on a TV. Daylight in the room washes out the shadows."></canvas></div>
-<figcaption id="roomcap" aria-live="polite"></figcaption>
+<div class="ui"><div class="seg" id="vs" role="group" aria-label="Versions to compare"><button data-v="four">All four</button><button data-v="movie">Movie: SDR and HDR</button><button data-v="game">Game: SDR and HDR</button><button data-v="hdr">HDR: movie and game</button></div><button class="btn" data-big="vs-stage">Fill the screen</button></div>
+<div class="ui" id="gpw-row"><span id="gpw-l">Paper white in the HDR game</span><div class="seg" id="gpw" role="group" aria-labelledby="gpw-l"><button data-v="0.5"></button><button data-v="1"></button><button data-v="1.5"></button></div></div>
+<div class="stage" id="vs-stage"><div class="cap"><span id="vs-a"></span><span id="vs-b"></span></div><div class="view" id="vs-v"></div><div class="cap under" id="vs-under"><span>Game in SDR</span><span>Game in HDR</span></div></div>
+<figcaption id="vs-note" aria-live="polite"></figcaption>
 </figure>
-
-<h2 id="games">Games: HDR at its best</h2>
-<p>A movie is finished before it reaches you. A game draws every frame on your own machine, starting from light with no upper limit. Its last step, <em>tone mapping</em>, squeezes that light into what a screen can show. Because it happens at your end, it can fit your screen exactly.</p>
-<p>And no filmmaker is asking for everything to be dark, thank God.</p>
-<figure class="wide">
-<div class="ui"><label><span>Paper white</span><input type="range" id="gw" min="80" max="400" step="5" value="200"><output id="gwv"></output></label><label><span>Your screen’s peak</span><input type="range" id="gp" min="200" max="1000" step="20" value="800"><output id="gpv"></output></label></div>
-<div class="ui"><div class="seg" id="tm" role="group" aria-label="What the game does"><button data-v="fit" aria-pressed="true">Game knows your peak</button><button data-v="bad" aria-pressed="false">Game assumes 4,000 nits</button></div></div>
-<div class="stage"><canvas id="gamec" width="1200" height="800" role="img" aria-label="The room as a game would show it with the chosen settings"></canvas></div>
-<figcaption id="tmcap" aria-live="polite"></figcaption>
+<p>The SDR movie can look <em>brighter</em> than the HDR movie. In SDR, you choose how bright white is. In HDR, the file has already decided, for a dark room. People noticed this with <a href="https://petapixel.com/2026/12/15/fans-complains-that-the-odyssey-4k-blu-ray-is-too-dark/"><em>The Odyssey</em></a>: to some of them, the SDR disc looks brighter than the HDR disc.</p>
+<p>That is no mistake. The person who prepared the colors of <em>The Odyssey</em> says that its darkness was a creative decision by the director and the director of photography.</p>
+<h3>How much of the light is left</h3>
+<figure>
+<ul class="lights" id="lights"></ul>
+<figcaption>The brightest light in nits. Each line stands for 10 times more light than the line before it. The number for <em>Tenet</em> is the highest in four frames that I measured, so other parts of the film may be brighter. The numbers for the other films are from reviews: <a href="https://petapixel.com/2026/12/15/fans-complains-that-the-odyssey-4k-blu-ray-is-too-dark/"><em>The Odyssey</em></a>, <a href="https://www.howtogeek.com/693428/what-is-fake-hdr-and-should-you-buy-hdr-blu-rays/">the others</a>.</figcaption>
 </figure>
-<p>Many games still get this wrong. They guess the peak, or stretch a finished SDR picture and call it HDR. Modders repair them one at a time with tools such as <a href="https://github.com/clshortfuse/renodx">RenoDX</a> and <a href="https://github.com/Filoppi/Luma-Framework">Luma</a>.</p>
+<p>HDR still has one advantage for movies. On an accurate TV in a dark room, you see the light that the makers of the film approved.</p>
+<h3>Why games can do better</h3>
+<p>A movie is finished before it reaches you. A game makes every picture on your own device, starting from light that has no limit. Its last step is called <em>tone mapping</em>: it squeezes the light into what a screen can show. If the game knows the limit of your screen, it can use all of it.</p>
+<p>Many games still do this badly. They guess the limit, or stretch a finished SDR picture and call it HDR. Players repair some of them with tools such as <a href="https://github.com/clshortfuse/renodx">RenoDX</a> and <a href="https://github.com/Filoppi/Luma-Framework">Luma</a>.</p>
 
 <h2 id="playground">Playground: try it yourself</h2>
-<p>Here is the room again, with all the settings in your hands. Compare two versions of it, left and right. Start with one of the comparisons, then change anything.</p>
+<p>Compare two versions of the room, left and right. Start with one of the comparisons, then change anything.</p>
 {{playground.html}}
 
 <h2 id="capture">How to capture an HDR picture</h2>
-<p>You need a source that hasn’t been squeezed yet. That means <em>linear</em> values, which are proportional to light, or <em>log</em> values, which can be turned back into linear ones.</p>
-<p>Tone mapping must come last. Once highlights have been squeezed or cut off, simple math can’t bring them back. That is why you can’t turn an ordinary movie frame or JPEG into true HDR. AI models can, but they invent what is missing.</p>
-<p>The source also needs enough range, in two senses:</p>
-<ul>
-<li>It must reach from the shadows to the peak of a modern screen without noise or bands.</li>
-<li>It must make good use of the standard formats, such as sRGB and PQ. You could design an 8-bit format that suits one picture perfectly, but no screen would understand it.</li>
-</ul>
+<p>Start from a source that still has all its light, and do the tone mapping last. Simple math can’t bring back highlights that were squeezed or cut off. That is why you can’t turn a JPEG or a frame of an SDR movie into true HDR. AI tools can try, but they invent what is missing.</p>
 <h3>With a camera</h3>
-<p>A camera records a limited window of brightness. Above it, pixels are cut off. Below it, they drown in noise. Try to fit the room into one shot:</p>
+<p>A camera can record only a part of the light. Brighter spots are cut off, and darker ones disappear in noise. Try to get the whole room into one photo:</p>
 <figure class="wide">
-<div class="ui"><div class="seg" id="cam" role="group" aria-label="Camera"><button data-v="8">Older camera</button><button data-v="12">Very good camera</button></div><div class="seg" id="shots" role="group" aria-label="Number of shots"><button data-v="1">One shot</button><button data-v="3">Three shots, merged</button></div></div>
+<div class="ui"><div class="seg" id="cam" role="group" aria-label="Camera"><button data-v="8">Older camera</button><button data-v="12">Very good camera</button></div><div class="seg" id="shots" role="group" aria-label="Number of photos"><button data-v="1">One photo</button><button data-v="3">Three photos, merged</button></div></div>
 <div class="ui"><label><span>Exposure</span><input type="range" id="shut" min="0" max="100" value="22"></label></div>
-<div class="stage"><canvas id="camc" width="1200" height="800" role="img" aria-label="The room with lost pixels marked: red where the camera is overexposed, blue where noise takes over"></canvas></div>
+<div class="stage"><canvas id="camc" width="1200" height="800" role="img" aria-label="The room with the lost parts marked: red where the photo is too bright, blue where noise takes over"></canvas></div>
 <figcaption id="camcap" aria-live="polite"></figcaption>
 </figure>
 <ul>
-<li><strong>One raw photo</strong> can be enough if the camera is very good. Use raw files. JPEGs have already been tone mapped.</li>
-<li><strong>Several exposures, merged,</strong> work with any camera. Software can merge them, and some cameras do it themselves. I describe a full example, with ten photos of one room, in <a href="https://ikatson.github.io/cr2hdr/">From photons to nits</a>.</li>
-<li><strong>iPhones</strong> merge exposures automatically, but I haven’t liked the HDR I got from them. Apple’s ProRAW format may do better: it <a href="https://developer.apple.com/videos/play/wwdc2021/10160/">keeps linear values and up to 14 stops</a>. I haven’t tested it yet.</li>
+<li><strong>One photo</strong> can be enough if the camera is very good. Use raw files, because JPEGs are already tone mapped.</li>
+<li><strong>Several photos with different exposures, merged,</strong> work with any camera. I describe an example with ten photos of one room in <a href="https://ikatson.github.io/cr2hdr/">From photons to nits</a>.</li>
+<li><strong>iPhones</strong> merge exposures on their own, but I haven’t liked the HDR I got from them. Apple’s ProRAW format may do better: it <a href="https://developer.apple.com/videos/play/wwdc2021/10160/">keeps values that are proportional to light</a>. I haven’t tested it.</li>
 </ul>
 <h3>With a 3D program or a game</h3>
-<p>These are the easy cases, because light is computed and never clipped.</p>
+<p>This is the easy case, because the program calculates the light and cuts nothing off.</p>
 <ul>
-<li><strong>Blender</strong> works in linear light. Save the render as OpenEXR and you have the ideal picture. The room in this article was made that way.</li>
-<li><strong>Games</strong> compute light in shaders, which gives them the same kind of numbers. The unit is up to you. Making 1 equal 1 nit keeps later steps simple.</li>
+<li><strong>In Blender,</strong> save the render as OpenEXR, and you have the ideal picture. The room in this article was made that way.</li>
+<li><strong>In a game,</strong> the shaders already work with such light. If you let 1 mean 1 nit, the later steps stay simple.</li>
 </ul>
 
-<h2 id="generate">How to generate an HDR picture with math</h2>
-<p>Suppose your code writes the pixels. The main trap is that an RGB value is <em>not</em> an amount of light. If you store 0.5 in an sRGB picture, you get about 21% of the light, not 50%.</p>
-<p>So work in nits for as long as you can, and convert once, at the end. This is what one brightness becomes in each format:</p>
+<h2 id="generate">How to make an HDR picture with code</h2>
+<p>Work in nits for as long as you can, and convert once, at the end. The main trap is that an RGB value is <em>not</em> an amount of light. If you store 0.5 in an sRGB picture, you get about 21% of the light, not 50%.</p>
+<p>This is what one brightness becomes in each format:</p>
 <figure>
 <div class="ui"><label style="flex:0 1 auto"><span>Light you want</span><input type="number" id="cn" value="400" min="0" max="10000" step="any"><span>nits</span></label><label style="flex:0 1 auto"><span>White</span><input type="number" id="cw" value="200" min="20" max="1000" step="any"><span>nits</span></label></div>
 <div class="scroll" style="margin-top:0"><table aria-live="polite"><thead><tr><th>Format</th><th class="n">Value to write</th></tr></thead><tbody id="conv"></tbody></table></div>
 </figure>
-<h3>What does 1.0 mean?</h3>
-<p>It depends on who is reading. If you send floating-point pixels straight to the system, check this first:</p>
+<h3>Check what 1.0 means</h3>
+<p>If you send pixels as floating-point numbers to the system, the meaning of 1.0 depends on the system:</p>
 <ul>
-<li><strong>On Windows, 1.0 is 80 nits.</strong> The format is called scRGB. It is linear and absolute, so <a href="https://learn.microsoft.com/windows/win32/direct3darticles/high-dynamic-range">12.5 means 1,000 nits</a>.</li>
-<li><strong>On a Mac, 1.0 is white,</strong> at whatever brightness the user has chosen. The values are linear but relative, and <a href="https://developer.apple.com/videos/play/wwdc2021/10161/">2.0 means twice as bright as white</a>.</li>
+<li><strong>On Windows, 1.0 is 80 nits.</strong> The format is called scRGB. Its values are proportional to light and stand for fixed nits, so <a href="https://learn.microsoft.com/windows/win32/direct3darticles/high-dynamic-range">12.5 means 1,000 nits</a>.</li>
+<li><strong>On a Mac, 1.0 is white,</strong> at the brightness that the user has chosen. The values are proportional to light, but relative: <a href="https://developer.apple.com/videos/play/wwdc2021/10161/">2.0 is twice as bright as white</a>.</li>
 </ul>
-<p>The Mac’s choice undoes the point of PQ. To show an absolute picture, first decode PQ to nits, then divide by the nits that white stands for in your picture. Ask the system how far above 1.0 you can go, because the answer changes with the brightness setting. It won’t simply tell you how many nits 1.0 is, so exact nits need a guess or a measurement.</p>
+<p>To show a PQ picture on a Mac, turn PQ into nits. Then divide by the nits of white in your picture. Ask the system how far above 1.0 you can go, and ask again when the brightness changes. The system doesn’t simply tell you how many nits 1.0 is. For exact nits, you have to measure.</p>
 <h3>A complete example</h3>
-<p>This Python script draws a 1,000-nit disc in a dim glow and saves it as an HDR video with a single frame:</p>
+<p>This Python script draws a disc of 1,000 nits in a dim glow. It saves the picture as an HDR video with one frame:</p>
 <pre><code>{{example.py}}</code></pre>
-<p>Why a video and not a picture? Because browsers treat them differently. On Windows, Chrome scales a PQ <em>image</em> with the SDR brightness slider, although PQ values are meant to be absolute. It shows PQ <em>video</em> at the <a href="https://issues.chromium.org/issues/40934500">levels in the file</a>. The real HDR pictures on this page are one-frame videos for the same reason.</p>
+<p>It makes a video because browsers show HDR videos more exactly than HDR pictures. On Windows, Chrome changes the brightness of a PQ <em>picture</em> with the slider for SDR brightness. It shows a PQ <em>video</em> with <a href="https://issues.chromium.org/issues/40934500">the light that the file asks for</a>. For the same reason, the real HDR pictures on this page are videos with one frame.</p>
 
 <div class="app" id="appendix">
 <h2>Appendix for software engineers</h2>
-<p>You don’t need this part to understand HDR. It fills in what the article skipped.</p>
-<ul><li><a href="#color">Color spaces</a></li><li><a href="#quant">Quantization</a></li><li><a href="#limit">How bright can 8-bit SDR get before it bands?</a></li></ul>
+<p>You don’t need this part to understand HDR. It adds the details that the article leaves out.</p>
+<ul><li><a href="#color">Color spaces</a></li><li><a href="#quant">Rounding, and where the steps go</a></li><li><a href="#limit">How bright 8-bit SDR can get before you see bands</a></li></ul>
 
-<h2 id="color">Color spaces: what the three numbers mean</h2>
+<h2 id="color">A color space says what the three numbers mean</h2>
 <p>Three numbers are not a color until something defines them. A color space does that with three rules:</p>
 <ul>
-<li><strong>Primaries:</strong> exactly which red, green and blue the numbers mix.</li>
-<li><strong>White point:</strong> which white you get when all three are equal.</li>
-<li><strong>Transfer function:</strong> how light becomes a stored number.</li>
+<li><strong>Primaries:</strong> which red, green and blue the numbers mix.</li>
+<li><strong>White point:</strong> which white you get when all three numbers are equal.</li>
+<li><strong>Transfer function:</strong> how light becomes a stored number. Gamma and PQ are transfer functions.</li>
 </ul>
-<p>These are the names you will meet:</p>
+<p>You will meet these names:</p>
 <div class="scroll"><table>
 <tr><th>Name</th><th>What it is</th></tr>
-<tr><td>CIE XYZ</td><td>The common reference. It is linear and covers every visible color. Y is luminance, which is what nits measure. Other color spaces are defined by how they convert to it.</td></tr>
+<tr><td>CIE XYZ</td><td>The common reference. It is linear, which means proportional to light, and it covers every visible color. Y is luminance, which is what nits measure. Other color spaces are defined by how they convert to XYZ.</td></tr>
 <tr><td>sRGB</td><td>The default for the web and most software. Its curve is close to gamma 2.2. A picture that names no color space is treated as sRGB.</td></tr>
 <tr><td>BT.709</td><td>SDR video. It has the same primaries and white point as sRGB, and is usually shown with gamma 2.4.</td></tr>
-<tr><td>BT.2020</td><td>The wide set of primaries used by HDR video. Most screens can’t reach all of it.</td></tr>
+<tr><td>BT.2020</td><td>The primaries of HDR video. They cover more colors than most screens can show.</td></tr>
 <tr><td>BT.2100</td><td>The HDR standard: BT.2020 primaries with either PQ or HLG. HLG is a relative curve, used mainly in broadcasting.</td></tr>
-<tr><td>YUV, Y′CbCr</td><td>Not a separate set of colors. It is RGB rearranged into one brightness number and two color numbers. Eyes see less detail in color, so video can store the color part at lower resolution.</td></tr>
+<tr><td>YUV, Y′CbCr</td><td>RGB, rearranged into one number for brightness and two for color. Your eyes see less detail in color, so video can store the color at a lower resolution.</td></tr>
 </table></div>
-<p>To move between sets of primaries, decode to linear light, multiply by a 3×3 matrix, and encode again. Doing the multiplication on encoded values is a common bug. For linear RGB with BT.709 primaries:</p>
+<p>To change from one set of primaries to another, decode to linear light, multiply by a 3×3 matrix, and encode again. A common bug is to multiply the encoded values. This is luminance from linear RGB with BT.709 primaries:</p>
 <pre><code>Y = 0.2126 R + 0.7152 G + 0.0722 B</code></pre>
 
-<h2 id="quant">Quantization: rounding to a limited set of steps</h2>
-<p>With 8 bits, each channel has 256 possible values, and everything between them is rounded. If two neighboring values look different to your eye, a smooth gradient turns into bands.</p>
-<p>So it matters where the steps go. Your eyes respond to <em>relative</em> changes. Going from 1 to 2 nits is obvious, and from 100 to 101 it is nearly invisible. Equal steps of light are too coarse in the dark and needlessly fine in the light.</p>
+<h2 id="quant">Good curves put the rounding steps where you don’t see them</h2>
+<p>With 8 bits, each color has 256 values, and everything between them is rounded. If you can see the difference between two neighboring values, a smooth area breaks into bands.</p>
+<p>Your eyes respond to <em>relative</em> changes. The change from 1 to 2 nits is obvious. The change from 100 to 101 is nearly invisible. So equal steps of light are too large in the dark and smaller than necessary in the light.</p>
 <figure class="wide">
 <div class="ui"><div class="seg" id="enc" role="group" aria-label="Spacing of steps"><button data-v="lin" aria-pressed="true">Equal steps of light</button><button data-v="gam" aria-pressed="false">Gamma 2.2</button></div><label><span>Bits</span><input type="range" id="bits" min="2" max="8" value="4"><output id="bitsv"></output></label></div>
 <canvas id="ramp" role="img" aria-label="A ramp from black to white, split into bands"></canvas><canvas id="codes" aria-hidden="true"></canvas>
-<figcaption>The numbers are stored values. Each covers the band above it.</figcaption>
+<figcaption>The numbers are stored values. Each belongs to the band above it.</figcaption>
 </figure>
-<p>Gamma bends the values before rounding. Half of the maximum light is stored as 0.5<sup>1/2.2</sup> ≈ 0.73, and 0.73 × 255 ≈ 186. The screen reverses the curve: (186 / 255)<sup>2.2</sup> ≈ 0.5.</p>
-<p>PQ does the same with a curve designed for 0 to 10,000 nits:</p>
+<p>Gamma bends the values before they are rounded. Half of the maximum light is stored as 0.5<sup>1/2.2</sup> ≈ 0.73, and 0.73 × 255 ≈ 186. The screen reverses the curve: (186 / 255)<sup>2.2</sup> ≈ 0.5.</p>
+<p>PQ does the same with a curve made for 0 to 10,000 nits:</p>
 <pre><code>y = nits / 10000
 PQ = ((c1 + c2 * y^m1) / (1 + c3 * y^m1)) ^ m2
 
 m1 = 0.1593017578125   m2 = 78.84375
 c1 = 0.8359375   c2 = 18.8515625   c3 = 18.6875</code></pre>
-<p>Compare how each curve would spend 1,024 values on that range:</p>
+<p>This is how each curve would divide 1,024 values over that range:</p>
 <div class="scroll"><table>
 <tr><th>Brightness in nits</th><th class="n">PQ</th><th class="n">Gamma 2.2</th></tr>
 <tr><td>Up to 0.1</td><td class="n">64</td><td class="n">6</td></tr>
@@ -317,66 +294,67 @@ c1 = 0.8359375   c2 = 18.8515625   c3 = 18.6875</code></pre>
 <tr><td>1,000 to 10,000</td><td class="n">254</td><td class="n">664</td></tr>
 </table></div>
 
-<h2 id="limit">How bright can 8-bit SDR get before it bands?</h2>
-<p><strong>To around 2,000 nits, by my eye and on the picture below, if it is dithered.</strong> Dithering means adding a little noise before rounding. Without it, faint bands start in smooth, dark areas at around 1,000 nits.</p>
-<p>This is a matter of perception. Your eyes, your screen and the light in your room all change the answer, so find your own number.</p>
-<p>SDR has only 256 values for each color, whatever the brightness of the screen. If the brightest value has to mean more light, the steps between all the values grow. At some point you see them as bands.</p>
-<p>Nobody makes SDR pictures for a 4,000-nit screen, so here is what would happen if they did. The picture always has the same brightness. Only the peak that its 256 values have to reach changes.</p>
+<h2 id="limit">8-bit SDR can get very bright before you see bands</h2>
+<p><strong>By my eye, it can reach around 2,000 nits if it is dithered.</strong> Dithering means that a little noise is added before rounding. Without it, I see faint bands in smooth, dark areas from around 1,000 nits.</p>
+<p>Your eyes, your screen and the light in your room all change the answer. So find your own number.</p>
+<p>The left side below is what 8-bit SDR would look like on a very bright screen. The picture always has the same brightness. Only the peak changes, which is the brightest light that the 256 values have to reach. A higher peak makes the steps between the values larger.</p>
 <figure class="wide">
 <div class="ui"><label><span>SDR peak</span><input type="range" id="peak" min="0" max="100" step="0.5" value="76.5"><output id="peakv" style="min-width:6.5em"></output></label></div>
 <div class="ui"><div class="seg" id="zoom" role="group" aria-label="Part of the picture"><button data-v="all">Whole picture</button><button data-v="desk">Desk</button><button data-v="wall">Wall</button></div><div class="seg" id="grain" role="group" aria-label="Noise"><button data-v="none">No noise</button><button data-v="dither">Dithered</button><button data-v="camera">Camera noise</button></div><button class="btn" data-big="band">Fill the screen</button></div>
-<div class="stage" id="band"><div class="cap"><span>8-bit SDR</span><span>No rounding</span></div><div class="view"><canvas id="nightc" width="1200" height="800" role="img" aria-label="A dark room at night with a bright lamp. The higher the SDR peak, the more the walls and the switched-off monitor break into bands."></canvas><span class="line"></span><input type="range" id="split" min="0" max="100" step="0.5" value="78" aria-label="Move the line between 8-bit SDR and the unrounded picture"></div></div>
+<div class="stage" id="band"><div class="cap"><span>8-bit SDR</span><span>No rounding</span></div><div class="view"><canvas id="nightc" width="1200" height="800" role="img" aria-label="A dark room at night with a bright lamp. The higher the SDR peak, the more the walls and the switched-off monitor break into bands."></canvas><span class="line"></span><input type="range" id="split" min="0" max="100" step="0.5" value="78" aria-label="Move the line between 8-bit SDR and the picture without rounding"></div></div>
 <figcaption>Drag the line in the picture. <span id="bandnote" aria-live="polite"></span></figcaption>
 </figure>
 
-<h3>Where the values go</h3>
-<p>Suppose that your screen’s white is <input type="number" id="ref" value="200" min="50" max="2000" step="10" style="width:5.5rem" aria-label="Your screen’s white in nits"> nits. A picture made for a higher peak must keep some of its values for the light above that. Fewer are left for everything you see here:</p>
+<h3>A higher peak leaves fewer values for the picture</h3>
+<p>Suppose that white on your screen is <input type="number" id="ref" value="200" min="50" max="2000" step="10" style="width:5.5rem" aria-label="White on your screen, in nits"> nits. A picture with a higher peak must keep some of its values for brighter light. Fewer are left for everything you see here:</p>
 <figure><div class="values" aria-hidden="true"><i id="v1" style="background:#d5d7db"></i><i id="v2" style="background:#f5a04c"></i></div>
 <figcaption id="valnote"></figcaption></figure>
 <div class="scroll"><table><thead><tr><th>Peak in nits</th><th class="n">Values up to <span class="r"></span> nits</th><th class="n">Same as</th><th class="n">Darkest tone above black</th></tr></thead><tbody id="rows"></tbody></table></div>
-<p>As a rule of thumb, every fivefold increase in the peak costs one bit. At 1,000 nits, an 8-bit picture looks like a 7-bit one. At 4,000 it looks like 6 bits.</p>
-<p>The darkest tones suffer first. Close to black, sRGB is a straight line, so its steps there are all the same size and grow as fast as the peak does. At a peak of 10,000 nits, nothing can be stored between black and 3 nits.</p>
-<p>One thing never changes: the <em>dynamic range</em>. The brightest value is always 3,295 times brighter than the darkest one above black, which is 11.7 stops. A stop is a doubling of light. A higher peak only moves the whole range up.</p>
+<p>As a rule of thumb, a peak that is five times higher costs one bit. At 1,000 nits, an 8-bit picture looks like a 7-bit one. At 4,000 nits, it looks like 6 bits.</p>
+<p>The darkest tones suffer first. Close to black, sRGB is a straight line, so all its steps there have the same size. They grow as fast as the peak does. At a peak of 10,000 nits, nothing can be stored between black and 3 nits.</p>
+<p>The <em>dynamic range</em> never changes. The brightest value is always 3,295 times brighter than the darkest one above black. That is 11.7 stops, and one stop is a doubling of light. A higher peak only moves the whole range up.</p>
 
 <h3>How the demo works</h3>
 <p>For a peak of <code>P</code> nits, each color of each pixel goes through this:</p>
 <pre><code>// what an 8-bit file can store
 value = round(255 * srgb_encode(nits / P) + noise)   // noise is 0, or dithering
-// the light a P-nit screen gives off
+// the light that a P-nit screen gives off
 light = P * srgb_decode(value / 255)
 // the same light on your screen
 output = srgb_encode(min(1, light / white))</code></pre>
-<p>Your screen can’t go above its own white, so the lamp is cut off there. Everything darker is shown at the brightness it would have on the brighter screen, with the same steps. One thing is missing: the glare of a real 4,000-nit lamp, which would hide some of the bands near it.</p>
+<p>The picture itself is tone mapped to white first, like SDR in the rest of the article. One thing is missing: the glare of a real 4,000-nit lamp, which would hide some of the bands near it.</p>
 
-<h3>Why you rarely see this</h3>
+<h3>Why you rarely see bands</h3>
 <ul>
-<li><strong>SDR was never meant to be that bright.</strong> White is everywhere in SDR, in pages, walls and shirts. On a 2,000-nit screen, it would be unpleasant to look at long before you noticed any bands.</li>
-<li><strong>Noise hides bands.</strong> Choose “Dithered” above. Software adds this noise on purpose, about one step strong, and it breaks up the edges between the steps. Most photos and films already have noise from the camera, which does the same job. Clean gradients without either, such as in many games and animations, are the hard case.</li>
+<li><strong>SDR isn’t used at that brightness.</strong> On a 2,000-nit screen, white pages would be unpleasant long before you noticed any bands.</li>
+<li><strong>Noise hides bands.</strong> Choose “Dithered” above to see it. Software adds this noise on purpose. Most photos and films already have noise from the camera, which does the same job. Smooth areas without noise are the hard case. Many games and animations have them.</li>
 </ul>
-<p>So 8 bits are enough for SDR at the brightness people use it. They aren’t enough to stretch SDR into HDR. That takes more bits and a curve that spends them better: 10-bit PQ reaches 10,000 nits and still has <span id="pqn"></span> values up to <span class="r"></span> nits.</p>
+<p>So 8 bits are enough for SDR at the brightness people use. They aren’t enough for HDR, which needs more bits and a better curve. 10-bit PQ reaches 10,000 nits and still has <span id="pqn"></span> values up to <span class="r"></span> nits.</p>
 </div>
 
 <h2 id="credits">How this page was made</h2>
-<p class="credits">The room is a 3D scene I rendered in Blender, so the brightness of every pixel is known. The sun is set to a billion nits, a realistic value for a low sun. The SDR and HDR versions show the room at 40% of its real brightness, with SDR white at 200 nits. The real HDR version peaks at 2,000 nits, and the simulations treat your screen’s white as 1,000. The chairs, table, plant, materials and the view of the bay are free scans from <a href="https://polyhaven.com">Poly Haven</a>. The cinema in the movie demo is from Google’s <a href="https://hdrplusdata.org/">HDR+ Burst Photography Dataset</a> (Hasinoff et al., 2016), cropped and regraded, under <a href="https://hdrplusdata.org/dataset.html">CC BY-SA</a>. For a longer guide to HDR photography, with more tests for your screen, see <a href="https://gregbenzphotography.com/hdr/">Greg Benz’s HDR page</a>.</p>
+<p class="credits">The room is a 3D scene that I rendered in Blender, so the brightness of every pixel is known. The sun is set to a billion nits, a realistic value for a low sun. Your browser makes all versions of the room from the same data. By day, SDR and HDR show 18% of the light in the room before tone mapping, if white is 203 nits. The simulation treats the white of your screen as 1,000 nits.</p>
+<p class="credits">The movie versions show the room at 4% of its light, with a peak of 100 nits in SDR and 270 in HDR. I chose these values to come close to one daylight frame of <em>Tenet</em>. This is not how a film studio works.</p>
+<p class="credits">The chairs, the table, the plant, the materials and the view of the bay are free scans from <a href="https://polyhaven.com">Poly Haven</a>. For a longer guide to HDR photography, with more tests for your screen, see <a href="https://gregbenzphotography.com/hdr/">Greg Benz’s HDR page</a>.</p>
 </main>
 {{data.html}}
 <script>
 "use strict";
-const PTS={{values.json}},SUN={{sun.json}};PTS[0].x-=.014; // point beside the sun, not over it
-const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
-const enc=x=>x<=.0031308?12.92*x:1.055*Math.pow(x,1/2.4)-.055,dec=x=>x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4);
-const pq=n=>{const y=Math.pow(clamp(n,0,1e4)/1e4,2610/16384);return Math.pow((3424/4096+2413/128*y)/(1+2392/128*y),2523/32)};
-const unpq=e=>{const p=Math.pow(e,32/2523);return 1e4*Math.pow(Math.max(p-3424/4096,0)/(2413/128-2392/128*p),16384/2610)};
+const {$,clamp,enc,pq}=HDR,PTS={{points.json}};
+const dec=x=>x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4);
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 // nits in words, rounded to two digits so that nothing looks more exact than it is
-const nits=n=>{if(n>=9.5e8)return(n/1e9).toLocaleString("en-US",{maximumSignificantDigits:2})+" billion";if(n>=1e6)return(n/1e6).toLocaleString("en-US",{maximumSignificantDigits:2})+" million";
+const nits=n=>{if(n>=9.5e8)return(n/1e9).toLocaleString("en-US",{maximumSignificantDigits:2})+" billion";if(n>=9.95e5)return(n/1e6).toLocaleString("en-US",{maximumSignificantDigits:2})+" million";
   return n.toLocaleString("en-US",{maximumSignificantDigits:2})};
 function seg(id,fn,first){const r=$(id),set=v=>{for(const b of r.children)b.setAttribute("aria-pressed",b.dataset.v===v);fn(v)};
   r.onclick=e=>{const b=e.target.closest("button");if(b)set(b.dataset.v)};if(first)set(first);return set}
 
+// f runs once, when the reader gets close
+const near=(id,f)=>new IntersectionObserver((e,o)=>{if(e.some(x=>x.isIntersecting)){o.disconnect();f()}},{rootMargin:"600px"}).observe($(id));
+
 // every picture in the article: exposure is relative to white, so the whole picture follows the reader's screen
-const EV={day:-2.5,night:1.6},gain=ev=>2**ev*HDR.sdrPeak()/203,peak=()=>HDR.real()?HDR.hdrPeak():1000;
-{let pic="day";const f=HDR.view($("see-v"),()=>({pic,a:{gain:gain(EV[pic]),h:HDR.sdrPeak(),curve:"reinhard"},b:{gain:gain(EV[pic]),h:peak(),curve:"reinhard"}}),{split:30,line:"Move the line between SDR and HDR",label:"A room with a tall window, in SDR on the left and in HDR on the right. In HDR, the sun, the sky and the sea outside are far brighter."});
+const EV={day:-2.5,night:1.6},sdr=HDR.sdrPeak,peak=()=>HDR.real()?HDR.hdrPeak():1000,gain=ev=>2**ev*sdr()/203,mapped=(ev,h,more)=>({gain:gain(ev),h,curve:"reinhard",...more});
+{let pic="day";const f=HDR.view($("see-v"),()=>({pic,a:mapped(EV[pic],sdr()),b:mapped(EV[pic],peak())}),{split:30,line:"Move the line between SDR and HDR",label:"A room with a tall window, in SDR on the left and in HDR on the right. In HDR, the sun, the sky, the sea and the lamps are far brighter."});
  seg("see-pic",v=>{pic=v;f.redraw()},"day")}
 
 // callouts: a dot, an arrow and a label on wide screens; numbered dots and a list on narrow ones
@@ -385,51 +363,46 @@ function callouts(id,items){const f=$(id+"-f"),k=$(id+"-k");for(const e of f.que
   items.map((p,i)=>`<span class="mark" style="left:${p.x*100}%;top:${p.y*100}%" aria-hidden="true">${i+1}</span><span class="tag" style="left:${p.lx*100}%;top:${p.ly*100}%"><b>${p.name}</b><span>${p.text}</span></span>`).join(""));
  k.innerHTML=items.map((p,i)=>`<li><span>${i+1}</span><span>${p.name}</span><span>${p.text}</span></li>`).join("")}
 
-// scene light: 8-bit log2 values, 0 = 1 nit, 255 = 2^20 nits. The sun's disc is added at its true brightness.
-const TAB=Float32Array.from({length:256},(_,i)=>2**(i/255*20));
-const scene=new Image();scene.onload=()=>{
- const W=1200,H=800,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(scene,0,0,W,H);
- const src=x.getImageData(0,0,W,H).data,N=W*H*4,sx=SUN.x*W,sy=SUN.y*H,sr=SUN.r*W,lut=new Uint8ClampedArray(256);
- const inSun=(a,b)=>Math.hypot(a-sx,b-sy)<=sr;
- const paint=(id,f,sun)=>{const g=$(id).getContext("2d"),d=g.createImageData(W,H),o=d.data;for(let i=0;i<256;i++)lut[i]=Math.round(clamp(f(TAB[i]),0,1)*255);
-  for(let i=0;i<N;i+=4){o[i]=lut[src[i]];o[i+1]=lut[src[i+1]];o[i+2]=lut[src[i+2]];o[i+3]=255}g.putImageData(d,0,0);
-  const v=Math.round(clamp(sun,0,1)*255);g.fillStyle=`rgb(${v},${v},${v})`;g.beginPath();g.arc(sx,sy,sr,0,7);g.fill()};
- const later=f=>{let q=0;return()=>{if(!q)q=requestAnimationFrame(()=>{q=0;f()})}};
 
- // ideal picture: plain exposure, clipped like a camera
- {const draw=()=>{const w=10**(1.5+$("exp").value/100*7.5);$("expv").textContent="";paint("idealc",n=>enc(Math.min(1,n/w)),enc(Math.min(1,1e9/w)));$("expv").textContent=`white = ${nits(w)} nits`};
-  callouts("ideal",PTS.map(p=>({...p,text:`${nits(p.nits)} nits`})));$("exp").oninput=later(draw);draw();
-  const cv=$("idealc");cv.onpointermove=cv.onpointerdown=e=>{const b=cv.getBoundingClientRect(),a=clamp(Math.floor((e.clientX-b.left)/b.width*W),0,W-1),q=clamp(Math.floor((e.clientY-b.top)/b.height*H),0,H-1),i=(q*W+a)*4;
-   $("probe").textContent=`This pixel: ${nits(inSun(a,q)?1e9:.2126*TAB[src[i]]+.7152*TAB[src[i+1]]+.0722*TAB[src[i+2]])} nits.`}}
+// the light of a named point: the middle value of the pixels around it
+const around=(p,f)=>{const x=Math.floor(p.x*1200),y=Math.floor(p.y*800),r=p.id==="sun"?1:3,v=[];for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++)v.push(f((y+b)*1200+x+a));return v.sort((a,b)=>a-b)[v.length>>1]};
+// ideal picture: only exposure, and light above the limit is cut off, like in a camera
+{const white=()=>10**(1.5+$("exp").value/100*7.5),f=HDR.view($("ideal-v"),()=>({pic:"day",a:{gain:sdr()/white(),h:HDR.real()?peak():sdr(),curve:"clip"},white:203}),{label:"The room with its true brightness. The sun is about a billion nits, the monitor about 200, the dark corner a few."});
+ const say=()=>{$("expv").textContent=`white = ${nits(white())} nits`};$("exp").oninput=()=>{say();f.redraw()};say();
+ near("ideal-v",async()=>{const P=await HDR.picture("day");callouts("ideal",PTS.map(p=>({...p,x:p.x-(p.id==="sun")*.014,text:`${nits(around(p,i=>HDR.lightAt(P,i)))} nits`})));      // point beside the sun, not over it
+  $("ideal-v").onpointermove=$("ideal-v").onpointerdown=e=>{const b=$("ideal-v").getBoundingClientRect(),x=clamp(Math.floor((e.clientX-b.left)/b.width*1200),0,1199),y=clamp(Math.floor((e.clientY-b.top)/b.height*800),0,799);$("probe").textContent=`This spot: ${nits(HDR.lightAt(P,y*1200+x))} nits.`}})}
 
- // game: exposure follows paper white, highlights roll off to the peak the game believes in
- {const curve=(v,knee,peak,top)=>{if(v<=knee)return v;const r=Math.max(peak-knee,1),k=Math.log1p((top-knee)/r*2.2);return knee+r*Math.min(1,Math.log1p((v-knee)/r*2.2)/k)};let m="fit";
-  const draw=()=>{const w=+$("gw").value,P=+$("gp").value,s=.5*w/200,T=m==="fit"?P:4000,knee=Math.min(.55*w,.5*T);$("gwv").textContent=w+" nits";$("gpv").textContent=P+" nits";
-   const f=n=>enc(Math.min(curve(n*s,knee,T,9e4*w/200),P)/1000);paint("gamec",f,f(1e9));
-   $("tmcap").textContent=(m==="fit"?(P<w*1.5?"The peak is close to paper white, so there is hardly any room for highlights. This is what SDR feels like.":"The highlights are squeezed to fit, and the sky keeps its clouds.")
-    :"The game sends highlights your screen can’t show. Everything above its peak turns into the same flat white.")+" Simulated: your screen’s white stands for 1,000 nits."};
-  $("gw").oninput=$("gp").oninput=later(draw);seg("tm",v=>{m=v;draw()},"fit")}
+// the same six points in the room, in SDR and in HDR
+near("six",async()=>{const P=await HDR.picture("day"),draw=()=>{const A=mapped(EV.day,sdr()),B=mapped(EV.day,peak());
+  $("six").innerHTML=PTS.map(p=>`<tr><td>${p.name}</td><td class="n">${nits(around(p,i=>HDR.lightAt(P,i)))}</td><td class="n">${nits(around(p,i=>HDR.pixel(P,A,i)))}</td><td class="n">${nits(around(p,i=>HDR.pixel(P,B,i)))}</td></tr>`).join("");
+  $("sixnote").textContent=`SDR white is ${HDR.exact(sdr())} nits here, and HDR goes up to ${HDR.exact(peak())} nits.`+(HDR.real()?" These are the values of your screen.":"")};HDR.on(draw);draw()});
 
- // camera: which pixels fall outside the recorded range
- {let st=8,sh=1;const lum=new Float32Array(W*H);for(let i=0;i<W*H;i++)lum[i]=.2126*TAB[src[i*4]]+.7152*TAB[src[i*4+1]]+.0722*TAB[src[i*4+2]];
-  const draw=()=>{const top=10**(2.2+$("shut").value/100*3.6),lo=top/2**st,hi=top*(sh===3?2**10:1);
-   const g=$("camc").getContext("2d"),d=g.createImageData(W,H),o=d.data;for(let i=0;i<256;i++)lut[i]=Math.round(255*Math.min(1,(TAB[i]/2.2e4)**.36));let a=0,b=0;
+// one room as a movie and as a game. The movie versions have fixed nits, matched to a daylight frame of a film. In SDR, the reader's screen decides how bright their 100 nits are
+{let v="four",paper=1;const movie=h=>({gain:2**-4.5,h,curve:"reinhard"}),versions=()=>({ms:{...movie(100),scale:sdr()/100},mh:movie(270),gs:mapped(EV.day,sdr()),gh:{...mapped(EV.day,peak()),gain:gain(EV.day)*paper}});
+ // a dim screen can show the movie, but not much more, so the game has nothing to add
+ const low=()=>peak()<400&&`Your screen stops at ${HDR.exact(peak())} nits, so it can’t show how much brighter a game can be. Choose Simulated to see it.`;
+ const VS={four:[0,0,"Movie in SDR","Movie in HDR",()=>low()||"The two movie versions look much alike. Only the HDR game uses very bright light."],
+  movie:["ms","mh","Movie in SDR","Movie in HDR",()=>{const k=Math.min(270,peak())/sdr();return k<1.05?`The SDR movie is at least as bright here. The HDR movie never goes above 270 nits, and white on your screen is ${HDR.exact(sdr())}.`:k>1.5?`HDR adds some highlights here, because white on your screen is only ${HDR.exact(sdr())} nits. The HDR movie never goes above 270.`:"HDR adds little here, because the HDR movie never goes above 270 nits."}],
+  game:["gs","gh","Game in SDR","Game in HDR",()=>"In HDR, the sky, the sun and the sea use all the brightness of the screen."],
+  hdr:["mh","gh","Movie in HDR","Game in HDR",()=>low()||"Both are HDR. The difference is a choice, not a limit of the format."]};
+ const f=HDR.view($("vs-v"),()=>{const q=versions(),[a,b]=VS[v];return v==="four"?{pic:"day",four:[q.ms,q.mh,q.gs,q.gh]}:{pic:"day",a:q[a],b:q[b]}},{line:"Move the line between the two versions",label:"The same room as a movie and as a game, in SDR and in HDR. The game in HDR has by far the brightest window."});
+ const say=()=>{const [,,a,b,t]=VS[v];$("vs-a").textContent=a;$("vs-b").textContent=b;$("vs-under").hidden=v!=="four";$("gpw-row").hidden=v==="movie";$("vs-note").textContent=(v==="four"?"":"Drag the line. ")+t();
+  for(const b of $("gpw").children)b.textContent=`${{0.5:"Dim",1:"Same as SDR",1.5:"Bright"}[b.dataset.v]}: ${Math.round(sdr()*b.dataset.v)} nits`};
+ HDR.on(say);seg("gpw",x=>{paper=+x;f.redraw()},"1");seg("vs",x=>{v=x;say();f.redraw()},"four")}
+
+// the brightest light in each version. From 10 nits to 1 billion, on a scale where equal steps multiply the light
+{const at=n=>(Math.log10(n)-1)/8*100+"%",draw=()=>{$("lights").innerHTML=[["The room",1e9,"1 billion"],["The limit of PQ",1e4,"10,000"],["Mad Max: Fury Road",1e4,"almost 10,000"],[HDR.real()?"An HDR game on your screen":"An HDR game on a 1,000-nit screen",peak(),HDR.exact(peak())],["Tenet",434,"434"],["Star Wars: The Last Jedi",250,"250"],["Blade Runner 2049",200,"about 200"],["The Odyssey",110,"110"],["White in SDR movies",100,"100"]]
+  .map(([n,v,t])=>`<li><span>${n}</span><span>${t}</span><i style="--x:${at(v)}" aria-hidden="true"></i></li>`).join("")+`<li class="axis" aria-hidden="true">${[[10,"10"],[1e3,"1,000"],[1e5,"100,000"],[1e7,"10 million"],[1e9,"1 billion"]].map(([v,t])=>`<b style="left:${at(v)}">${t}</b>`).join("")}</li>`};HDR.on(draw);draw()}
+
+// camera: which pixels fall outside the recorded range
+{let st=8,sh=1,lum=null,look=null;const W=1200,H=800,draw=()=>{if(!lum)return;const top=10**(2.2+$("shut").value/100*3.6),lo=top/2**st,hi=top*(sh===3?2**10:1),g=$("camc").getContext("2d"),d=g.createImageData(W,H),o=d.data;let a=0,b=0;
    for(let i=0,j=0;i<W*H;i++,j+=4){const L=lum[i];o[j+3]=255;
     if(L>hi){a++;o[j]=226;o[j+1]=62;o[j+2]=48}else if(L<lo){b++;const n=(Math.random()*70)|0;o[j]=20+n*.4;o[j+1]=50+n;o[j+2]=120+n}
-    else{o[j]=lut[src[j]];o[j+1]=lut[src[j+1]];o[j+2]=lut[src[j+2]]}}
-   g.putImageData(d,0,0);if(hi<1e9){g.fillStyle="rgb(226,62,48)";g.beginPath();g.arc(sx,sy,sr,0,7);g.fill()}
+    else{o[j]=look[i*3];o[j+1]=look[i*3+1];o[j+2]=look[i*3+2]}}g.putImageData(d,0,0);
    const pc=v=>{const q=v/W/H*100;return q<.05?"almost none":q<1?"under 1%":Math.round(q)+"%"};
-   $("camcap").textContent=`Red is overexposed: ${pc(a)} of the picture. Blue is lost in noise: ${pc(b)}. `+(sh===3?"Three shots, each 5 stops apart, cover a far wider range.":st===8?"This camera records about 8 clean stops, a range of 256 to 1.":"This camera records about 12 clean stops, a range of 4,096 to 1.")};
-  $("shut").oninput=later(draw);seg("cam",v=>{st=+v;draw()},"8");seg("shots",v=>{sh=+v;draw()},"1")}
-};
-scene.src="{{light.jpg}}";
-
-// SDR and HDR callouts
-{const im=new Image(),g=$("sdrc").getContext("2d");let base;
- const draw=()=>{const w=+$("sdrb").value;$("sdrbv").textContent=w+" nits";callouts("sdr",PTS.map(p=>({...p,text:`${p.rgb.join(", ")} → ${nits(p.sdr*w/200)} nits`})));
-  if(!base)return;const d=g.createImageData(1200,800),l=Uint8Array.from({length:256},(_,i)=>Math.round(enc(dec(i/255)*w/500)*255));for(let i=0;i<base.length;i++)d.data[i]=i%4===3?255:l[base[i]];g.putImageData(d,0,0)};
- im.onload=()=>{g.drawImage(im,0,0,1200,800);base=g.getImageData(0,0,1200,800).data;draw()};im.src="{{sdr.jpg}}";$("sdrb").oninput=draw;draw();
- callouts("hdr",PTS.map(p=>({...p,text:`${p.pq} → ${nits(p.hdr)} nits`})))}
+   $("camcap").textContent=`Red is too bright: ${pc(a)} of the picture. Blue is lost in noise: ${pc(b)}. `+(sh===3?"The three photos together cover a much wider range.":st===8?"The brightest light that this camera can record is 256 times brighter than the darkest.":"The brightest light that this camera can record is 4,096 times brighter than the darkest.")};
+  $("shut").oninput=draw;seg("cam",v=>{st=+v;draw()},"8");seg("shots",v=>{sh=+v;draw()},"1");
+  near("camc",async()=>{const P=await HDR.picture("day"),n=W*H,O=new Float32Array(n*3);HDR.render(P,{gain:2**EV.day,h:203,curve:"reinhard"},O,new Uint8Array(n));look=Uint8ClampedArray.from(O,v=>255*enc(Math.min(1,v/203))+Math.random()-.5);lum=Float32Array.from({length:n},(_,i)=>HDR.lightAt(P,i));draw()})}
 
 // converter
 {const f=()=>{const n=clamp(+$("cn").value||0,0,1e4),w=Math.max(+$("cw").value||0,1),r=n/w,e=pq(n),d=(v,k=3)=>v.toLocaleString("en-US",{maximumFractionDigits:k});
@@ -446,9 +419,9 @@ scene.src="{{light.jpg}}";
    if(x-s>4*d&&x<W){t.fillStyle=css("--line");t.fillRect(x-d/2,0,d,h)}s=x;p=k}}};
  seg("enc",v=>{e=v;draw()});$("bits").oninput=draw;draw();addEventListener("resize",draw);matchMedia("(prefers-color-scheme:dark)").addEventListener("change",draw)}
 
-// banding demo: the room at night, stored as 10-bit sRGB
+// banding demo: the room at night, tone mapped to SDR white and kept in 12-bit sRGB, much finer than the 8 bits it is compared with
 {const fmt=(n,d=2)=>n.toLocaleString("en-US",{maximumSignificantDigits:d});
-const W=1200,H=800,ref=()=>clamp(+$("ref").value||200,50,2000),stretch=()=>50**($("peak").value/100);
+const W=1200,H=800,M=4096,ref=()=>clamp(+$("ref").value||200,50,2000),stretch=()=>50**($("peak").value/100);
 const left=k=>Math.floor(255*enc(1/k)+1e-9)+1;            // how many of the 256 values lie at or below this screen's white
 let base,rnd,gauss,view="all";
 const VIEWS={all:[1,0,0],desk:[2.6,.61,.44],wall:[2.6,.61,0]};
@@ -462,11 +435,11 @@ const draw=()=>{const k=stretch(),R=ref(),P=k*R,n=left(k);
  $("rows").innerHTML=[1,2.5,5,10,20,50].map(q=>{const v=left(q);return`<tr><td>${fmt(q*R)}</td><td class="n">${v}</td><td class="n">${Math.log2(v).toFixed(1)} bits</td><td class="n">${fmt(q*R*dec(1/255))} nits</td></tr>`}).join("");
  if(!base)return;
  // for every 10-bit input: the output with and without the trip through 8 bits, in 8-bit steps of this screen
- const a=new Float32Array(1024),b=new Float32Array(1024);for(let i=0;i<1024;i++){b[i]=i/1023*255;a[i]=k<1.01?Math.round(b[i]):255*enc(Math.min(1,k*dec(Math.round(255*enc(dec(i/1023)/k))/255)))}
+ const a=new Float32Array(M),b=new Float32Array(M);for(let i=0;i<M;i++){b[i]=i/(M-1)*255;a[i]=k<1.01?Math.round(b[i]):255*enc(Math.min(1,k*dec(Math.round(255*enc(dec(i/(M-1))/k))/255)))}
  const g=$("nightc").getContext("2d"),d=g.createImageData(W,H),o=d.data,[z,vx,vy]=VIEWS[view],split=(vx+$("split").value/100/z)*W,cam=noise==="camera",dith=noise==="dither"&&k>=1.01,
-  step=dith&&Float32Array.from({length:1024},(_,i)=>255*enc(dec(i/1023)/k)),back=dith&&Float32Array.from({length:256},(_,v)=>255*enc(Math.min(1,k*dec(v/255))));
+  step=dith&&Float32Array.from({length:M},(_,i)=>255*enc(dec(i/(M-1))/k)),back=dith&&Float32Array.from({length:256},(_,v)=>255*enc(Math.min(1,k*dec(v/255))));
  for(let y=0,p=0;y<H;y++)for(let x=0;x<W;x++,p++){const l=x<split,t=l?a:b,r=rnd[p];
-  for(let c=0;c<3;c++){let i=base[p*3+c];if(cam&&i<1023)i=clamp(i+gauss[(p*3+c)%gauss.length],0,1023)|0;
+  for(let c=0;c<3;c++){let i=base[p*3+c];if(cam&&i<M-1)i=clamp(i+gauss[(p*3+c)%gauss.length],0,M-1)|0;
    o[p*4+c]=Math.floor((l&&dith?back[clamp(Math.round(step[i]+Math.random()-Math.random()),0,255)]:t[i])+r)}   // r hides this screen's own 8-bit steps
   o[p*4+3]=255}
  g.putImageData(d,0,0);
@@ -476,24 +449,11 @@ for(const id of ["peak","ref","split"])$(id).addEventListener("input",later);
 $("zoom").onclick=e=>{const b=e.target.closest("button");if(b)pick(b.dataset.v)};
 const pick=v=>{view=v;for(const b of $("zoom").children)b.setAttribute("aria-pressed",b.dataset.v===v);later()};pick("all");let noise="none";seg("grain",v=>{noise=v;later()},"none");
 
-const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(i,0,0);ok(x.getImageData(0,0,W,H).data)};i.onerror=no;i.src=src});
-Promise.all([load("{{night_hi.webp}}"),load("{{night_lo.webp}}")]).then(([hi,lo])=>{const n=W*H;base=new Uint16Array(n*3);rnd=new Float32Array(n);gauss=new Float32Array(3*99991);
- for(let i=0;i<n;i++){const l=lo[i*4];base[i*3]=hi[i*4]<<2|l>>4;base[i*3+1]=hi[i*4+1]<<2|l>>2&3;base[i*3+2]=hi[i*4+2]<<2|l&3;rnd[i]=Math.random()*.999}
- for(let i=0;i<gauss.length;i++)gauss[i]=9*Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random())+.5;draw()});
+near("band",async()=>{const P=await HDR.picture("night"),n=W*H,O=new Float32Array(n*3);HDR.render(P,{gain:2**1.6,h:203,curve:"reinhard"},O,new Uint8Array(n));base=new Uint16Array(n*3);rnd=new Float32Array(n);gauss=new Float32Array(3*99991);
+ // the source has steps of 0.8%. A little noise of the same size hides them
+ for(let i=0;i<n;i++){rnd[i]=Math.random()*.999;for(let c=0;c<3;c++)base[i*3+c]=Math.min(M-1,enc(Math.min(1,O[i*3+c]/203*(1+(Math.random()-.5)*.008)))*(M-1)+Math.random())}
+ for(let i=0;i<gauss.length;i++)gauss[i]=36*Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random())+.5;draw()});
 draw()}
-
-// film demo: dark street, lights up to about 250 nits
-const film=new Image();film.onload=()=>{const W=720,H=453,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(film,0,0,W,H);
- const src=x.getImageData(0,0,W,H).data,tab=Float32Array.from({length:256},(_,i)=>unpq(i/255)),n=W*H,S=new Float32Array(n*3),K=.18,g=$("roomc").getContext("2d"),D=g.createImageData(W,H),d=D.data;let m="hdr";
- for(let i=0;i<n;i++)for(let k=0;k<3;k++)S[i*3+k]=tab[src[i*4+k]];
- const L=Uint8Array.from({length:4097},(_,i)=>Math.round(enc((i/4096)**2)*255)),out=v=>L[Math.round(Math.sqrt(clamp(v,0,1))*4096)];
- const curve=(l,P,max)=>{const s=.25*P;if(l<=s||max<=P)return Math.min(l,P);const r=P-s;return s+r*Math.min(1,Math.log1p((l-s)/r*3)/Math.log1p((max-s)/r*3))};
- const draw=()=>{const v=$("light").value/100,b=$("bri"),sdr=m==="sdr",gain=sdr?2**(b.value/100*4):1,glare=.01+22*v*v,white=90+210*v;b.disabled=!sdr;$("briv").textContent=sdr?gain.toFixed(1)+"×":"locked";
-  for(let i=0;i<n;i++){const j=i*3,M=Math.max(S[j],S[j+1],S[j+2],1e-6)*K*gain,s=K*gain*curve(M,white,1400*K*gain)/M;for(let k=0;k<3;k++)d[i*4+k]=out((S[j+k]*s+glare)/white);d[i*4+3]=255}g.putImageData(D,0,0);
-  const w=Math.round(18+215*v**.7);$("room").style.background=`rgb(${w},${w*.98|0},${w*.95|0})`;
-  $("roomcap").textContent=(v<.1?"In a dark room, the film looks as intended.":`Reflected daylight adds about ${glare<10?glare.toFixed(1):Math.round(glare)} nits to every pixel, which buries the shadows.`)+(v<.1?"":sdr?" In SDR you can turn the picture up to compete.":" The HDR signal fixes the brightness, so there is nothing to turn up.")};
- $("light").oninput=$("bri").oninput=draw;seg("rmode",v=>{m=v;draw()},"hdr")};
-film.src="{{cinema.webp}}";
 </script>
 </body>
 </html>
