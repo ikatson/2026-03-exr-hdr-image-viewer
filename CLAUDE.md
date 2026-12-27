@@ -26,44 +26,46 @@ Build it after every change to its sources, and commit the result with them:
 
     cd hdr_article/v4 && python3 build.py ../../what_is_hdr.html      # needs only Python
 
-`build.py` replaces each `{{file}}` in `template.html` with that file: pictures and videos as data URLs, JSON, code, and `playground.html`. The page loads nothing from the network. Keep it that way.
+`build.py` replaces each `{{file}}` in `template.html` with that file: pictures as data URLs, JSON, code, and the other HTML files. The page loads nothing from the network. Keep it that way.
 
 | File in `hdr_article/v4/` | What it is | Made by |
 |---|---|---|
-| `template.html` | The text, styles and scripts of the article | by hand |
+| `template.html` | The text, styles and figures of the article | by hand |
+| `engine.html` | The one engine for every picture of the room (`HDR.view`), the state of the screen, the setup dialog and the bar at the bottom | by hand |
 | `playground.html` | The Playground section: styles, HTML and script. All ids start with `pg-`. | by hand |
-| `sdr.jpg`, `sim_sdr.jpg`, `sim_hdr.jpg`, `light.jpg` | The room as SDR, as simulated SDR and HDR, and as a map of its light | `images.py` |
-| `sdr.*.mp4`, `hdr.*.mp4`, `test.*.mp4` | One-frame HDR videos: the room, and the test for your screen. AV1, and HEVC for Safari. | `images.py` |
-| `values.json` | Nits of the labeled points in the room. `points.json` says where they are. | `images.py` |
-| `night_hi.webp`, `night_lo.webp` | The night room in 10 bits, for the section about banding | `banding.py` |
-| `play_*_hi.webp`, `play_*_lo.webp` | Both rooms with their full range, for the playground | `playground.py` |
+| `data.html` | Puts the pictures and the encoder at the end of the page | by hand |
+| `points.json` | Where the six labeled points of the room are. The page computes their nits. | by hand |
+| `play_*_hi.webp`, `play_*_lo.webp` | Both rooms with their full range. Every picture on the page starts from them. | `playground.py` |
 | `sun.json` | Where the sun is in the picture | `room/render.py` |
-| `cinema.webp` | The movie example, from Google's HDR+ dataset (CC BY-SA) | by hand |
 | `example.py` | The code sample shown in the article. It must run as it is. | by hand |
-| `encoder/` | The AV1 encoder that runs inside the playground: `onevideo.c`, `worker.js`, and the built `encoder.js` and `encoder.wasm.gz` | `encoder/build.sh` |
+| `encoder/` | The AV1 encoder that runs inside the page: `onevideo.c`, `worker.js`, and the built `encoder.js` and `encoder.wasm.gz` | `encoder/build.sh` |
 | `room/room.blend` | The 3D room, scenes Day and Night, with everything packed inside | `room/build_room.py`, then Blender |
 
-The renders `scene.npy` and `night.npy` are too large for git. You need them only to run `images.py`, `banding.py` or `playground.py`. `room/render.py` makes them again: use a computer with a graphics card. Save `room.blend` with Blender 5.1, or it warns when it opens.
+The renders `scene.npy` and `night.npy` are too large for git. You need them only to run `playground.py`. `room/render.py` makes them again: use a computer with a graphics card. Save `room.blend` with Blender 5.1, or it warns when it opens.
 
-**Units.** In `scene.npy`, `night.npy` and the EXR files from `render.py`, 1.0 = 1 nit. In Blender itself (F12), 1.0 = 1,000 nits. The article's pictures use 200 nits as SDR white, the playground uses 203.
+**Units.** In `scene.npy`, `night.npy` and the EXR files from `render.py`, 1.0 = 1 nit. In Blender itself (F12), 1.0 = 1,000 nits. All pictures use 203 nits as SDR white, until the reader sets up the screen.
+
+**One screen state.** The whole page is either Simulated (an ordinary 8-bit canvas) or Real HDR. Real HDR needs the setup, which finds the nits of SDR white and of the peak. The values are in localStorage: `hdrSdrPeakNits`, `hdrPeakNits` and `hdrMode`. Without an HDR screen, everything is simulated.
+
+**New figures** use `HDR.view` and never their own copy of the math. Movie versions have fixed nits (−4.5 stops, up to 100 in SDR and 270 in HDR). All others follow the reader's screen.
 
 ### Showing real HDR in a browser
 
 Learned by measuring. Don't undo it without measuring again.
 
 - **Use one-frame PQ videos, not HDR pictures (AVIF, PNG) and not a WebGPU canvas.** On Windows, Chrome multiplies pictures and canvases by the system's SDR brightness (80 to 480 nits), so they are too bright and a test pattern finds a wrong peak. Videos came out within about 1% of the nits in the file. WebGPU is only the fallback where AV1 doesn't play.
-- **Tone mapping.** Chrome tone maps a PQ video if its stated peak (MaxCLL, else the mastering peak, else 1,000 nits) is above what the screen can show. The playground states the real peak of the picture, so nothing is compressed twice. On Windows, Chrome does it for some videos and not for others, which flickers, so there the playground always states 203 nits.
+- **Tone mapping.** Chrome tone maps a PQ video if its stated peak (MaxCLL, else the mastering peak, else 1,000 nits) is above what the screen can show. The page states the real peak of the picture, so nothing is compressed twice. On Windows, Chrome does it for some videos and not for others, which flickers, so there the page always states 203 nits.
 - **The peak test is two videos** on top of each other, each with its own stated peak. With both squares in one video, tone mapping hides the inner one, or it disappears at the wrong place.
 - **A video shows its first frame only after `play()`.** Battery savers can refuse it (`NotAllowedError`). `AbortError` is normal here, because one frame ends at once.
 - **`(video-dynamic-range: high)` can be false where HDR video works.** Use `(dynamic-range: high)`. No browser says by default how bright the screen gets.
-- A video's nits are real nits on Windows. Don't assume that 203 nits is SDR white elsewhere: on one Mac, 285 nits matched it by eye at full brightness, and about 99 at half. In the WebGPU fallback, 203 nits is SDR white by definition. So the playground has an "SDR peak" slider for real HDR, and boxes to match it by eye with the page's own white. It moves only the limit of an SDR half, not its exposure.
+- A video's nits are real nits on Windows. Don't assume that 203 nits is SDR white elsewhere: on one Mac, 285 nits matched it by eye at full brightness, and about 99 at half. In the WebGPU fallback, 203 nits is SDR white by definition. So the setup has a box in an HDR video to match by eye with the page's own white, and the playground has the same boxes and an "SDR peak" slider. It moves only the limit of an SDR half, not its exposure.
 
 ### Testing the page
 
 There are no automated tests. Before you push:
 
 1. Open the built page in a browser at phone width (390 px) and at desktop width. Check that nothing overflows and the console has no errors.
-2. In the playground, turn on Developer mode. It shows the formulas, live values, and at the end how real HDR gets to the screen (`video` or `WebGPU`). Add `?hdr=webgpu` before the `#` to test the fallback.
+2. Go through "Set up your screen" to the end, and look at the figures in both modes. Then turn on Developer mode in the playground. It shows the formulas, live values, and at the end how real HDR gets to the screen (`video` or `WebGPU`). Add `?hdr=webgpu` before the `#` to test the fallback.
 3. If you changed the pixels or the encoder, decode one of the page's videos with ffmpeg and compare its nits with the values the page sent.
 
 Headless Chrome shows PQ videos wrong: gray and foggy. For screenshots, run normal Chrome under `xvfb-run` with `--use-angle=swiftshader --ignore-gpu-blocklist`.
@@ -76,7 +78,7 @@ Only a real HDR screen shows if the result looks right. On Windows, a screen cap
 - Most readers have no good HDR screen, so every HDR point also needs a simulation. Real HDR is the extra.
 - Every SDR version must be graded well, with nothing blown out. A bad SDR picture makes the comparison unfair.
 - No number without a source or a measurement. Banding and brightness are matters of perception, so say so.
-- What the article argues: HDR is mostly about bright highlights. SDR has no fixed maximum, so "SDR is 100 nits" is a convention of grading rooms. 203 nits (BT.2408) is only a convention too, and 10,000 is only the end of the PQ scale. Range and bit depth belong together. PQ's exact nits take the brightness control away from the viewer. Paper white is a key idea. Most movies are dark, and games show HDR best.
+- What the article argues: HDR is mostly about bright highlights. It stores more light than SDR, but not all of it. SDR has no fixed maximum, so "SDR is 100 nits" is a convention of grading rooms. 203 nits (BT.2408) is only a convention too, and 10,000 is only the end of the PQ scale. Range and bit depth belong together. PQ's exact nits take the brightness control away from the viewer. Paper white is a key idea. Many movies are dark because their makers choose so, which makes HDR nearly useless for them. Games have no such intent and show HDR best.
 - In the playground, hide controls that do nothing, and keep exact math in Developer mode.
 
 ## The viewer (exhdr)

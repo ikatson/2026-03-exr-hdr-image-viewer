@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image
 here = pathlib.Path(__file__).parent
 W, H = 1200, 800
-for name, src, lo, stops in (('day', 'scene.npy', -4, 24), ('night', 'night.npy', -9, 23)):          # the same ranges are in playground.html
+for name, src, lo, stops in (('day', 'scene.npy', -4, 24), ('night', 'night.npy', -9, 23)):          # the same ranges are in engine.html
     s = np.load(here/src); h, w, _ = s.shape
     if name == 'day':                                                  # the page draws the disc of the sun itself, at a billion nits
         sun = json.loads((here/'sun.json').read_text()); y, x = np.mgrid[0:h, 0:w]; d = np.hypot(x+.5-sun['x']*w, y+.5-sun['y']*h)-sun['r']*w

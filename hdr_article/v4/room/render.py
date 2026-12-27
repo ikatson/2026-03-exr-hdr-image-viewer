@@ -3,8 +3,8 @@
     blender -b room.blend -P render.py -- day 1920 512          -> scene.exr, scene.npy, sun.json
     blender -b room.blend -P render.py -- night 1200 512        -> night.exr, night.npy
 
-The numbers are the width in pixels and the samples per pixel. The files go into the folder above this one, where images.py and
-banding.py look for them. Pressing F12 in Blender also works: that EXR has 1.0 = 1000 nits."""
+The numbers are the width in pixels and the samples per pixel. The files go into the folder above this one, where
+playground.py looks for them. Pressing F12 in Blender also works: that EXR has 1.0 = 1000 nits."""
 import bpy, math, os, sys
 import numpy as np
 a = sys.argv[sys.argv.index('--')+1:]; kind, W, SPP = a[0], int(a[1]), int(a[2])
