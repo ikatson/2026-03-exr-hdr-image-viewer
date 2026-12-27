@@ -97,7 +97,7 @@ It builds only for macOS and Windows. On Linux, type-check both (run `rustup tar
 | `texture.rs` | Uploads each color channel, with smaller copies made in linear light |
 | `picker.rs`, `pick_rgb.wgsl` | Reads the pixel under the mouse, before and after tone mapping |
 | `blit.rs` | Copies the result to the screen |
-| `text_overlay.rs`, `text_overlay.wgsl`, `text_rasterize.wgsl` | The status text |
+| `text_overlay.rs`, `text_overlay.wgsl` | The status text |
 | `platform/osx.rs`, `platform/windows.rs`, `display_hdr.rs` | Ask the system for the screen's peak |
 | `stats.rs` | Prints percentiles of each channel |
 
